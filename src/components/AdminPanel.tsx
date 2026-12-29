@@ -1,24 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  siteContent as DEFAULT_SITE,
+  type Certification,
+  type Degree,
+  type ExperienceItem,
+  type LeadershipItem,
+  type ProjectItem,
+  type SiteContent,
+} from '../portfolio';
+import {
   ACCENT_PRESETS,
-  DEFAULT_RESUME_DATA,
-  DEFAULT_RESUME_STYLE,
-  RESUME_STORAGE_KEY,
   SECTION_LABELS,
-  loadResumeState,
   resumeToPlainText,
   resumeToWordHtml,
-  type ResumeData,
   type ResumeFont,
   type ResumeHeadingStyle,
   type ResumeSectionId,
-  type ResumeStyle,
   type ResumeTemplate,
 } from '../resumeDefaults';
-import { buildResumeDefaultsTs } from '../adminExport';
 import { ResumePaper } from './ResumePaper';
 
-type StudioTab = 'style' | 'sections' | 'content' | 'publish';
+type MainTab =
+  | 'identity'
+  | 'projects'
+  | 'experience'
+  | 'certifications'
+  | 'skills'
+  | 'resume';
+
+type ResumeTab = 'style' | 'sections' | 'content' | 'pdf';
+
+const CMS_STORAGE_KEY = 'rdj-site-cms-v1';
 
 interface AdminPanelProps {
   onExit: () => void;
@@ -27,77 +39,85 @@ interface AdminPanelProps {
   publishConfigured?: boolean;
 }
 
+function loadInitialSite(): SiteContent {
+  if (typeof window === 'undefined') return structuredClone(DEFAULT_SITE);
+  try {
+    const raw = localStorage.getItem(CMS_STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SITE);
+    const parsed = JSON.parse(raw) as Partial<SiteContent>;
+    return {
+      ...structuredClone(DEFAULT_SITE),
+      ...parsed,
+      greeting: { ...DEFAULT_SITE.greeting, ...(parsed.greeting || {}) },
+      socialMediaLinks: { ...DEFAULT_SITE.socialMediaLinks, ...(parsed.socialMediaLinks || {}) },
+      contactConfig: { ...DEFAULT_SITE.contactConfig, ...(parsed.contactConfig || {}) },
+      resumeStyle: { ...DEFAULT_SITE.resumeStyle, ...(parsed.resumeStyle || {}) },
+      resumeData: { ...DEFAULT_SITE.resumeData, ...(parsed.resumeData || {}) },
+    };
+  } catch {
+    return structuredClone(DEFAULT_SITE);
+  }
+}
+
+function moveItem<T>(arr: T[], idx: number, dir: -1 | 1): T[] {
+  const next = idx + dir;
+  if (next < 0 || next >= arr.length) return arr;
+  const copy = [...arr];
+  [copy[idx], copy[next]] = [copy[next], copy[idx]];
+  return copy;
+}
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   onExit,
   onLogout,
   remoteMode = false,
   publishConfigured = false,
 }) => {
-  const initial = loadResumeState();
-  const [data, setData] = useState<ResumeData>(initial.data);
-  const [style, setStyle] = useState<ResumeStyle>(initial.style);
-  const [updatedAt, setUpdatedAt] = useState<string>(initial.updatedAt);
-  const [activeTab, setActiveTab] = useState<StudioTab>('style');
+  const [cms, setCms] = useState<SiteContent>(loadInitialSite);
+  const [mainTab, setMainTab] = useState<MainTab>('identity');
+  const [resumeTab, setResumeTab] = useState<ResumeTab>('style');
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
-  const [notice, setNotice] = useState<string>('');
-  const [publishing, setPublishing] = useState<boolean>(false);
-  const [zoom, setZoom] = useState<number>(90);
-  const importJsonRef = useRef<HTMLInputElement | null>(null);
-  const uploadPdfRef = useRef<HTMLInputElement | null>(null);
+  const [notice, setNotice] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [zoom, setZoom] = useState(85);
+  const [savedTime, setSavedTime] = useState('');
+  const importRef = useRef<HTMLInputElement | null>(null);
+  const pdfRef = useRef<HTMLInputElement | null>(null);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
-    setTimeout(() => {
-      setNotice((prev) => (prev === msg ? '' : prev));
-    }, 3500);
+    setTimeout(() => setNotice((p) => (p === msg ? '' : p)), 4000);
   };
 
   useEffect(() => {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     try {
-      localStorage.setItem(
-        RESUME_STORAGE_KEY,
-        JSON.stringify({ data, style, updatedAt: now })
-      );
-      setUpdatedAt(now);
+      localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cms));
+      setSavedTime(t);
     } catch {
-      // Storage quota may be reached if a large PDF is attached
+      // Storage quota fallback
     }
-  }, [data, style]);
+  }, [cms]);
 
-  const handleDownloadWord = () => {
-    const html = resumeToWordHtml(data, style);
-    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${data.fullName.replace(/\s+/g, '_')}_Resume.doc`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showNotice('Exported Word (.doc) file.');
-  };
-
-  const handlePublishLive = async () => {
+  const handlePublishAll = async () => {
     setPublishing(true);
     try {
       const res = await fetch('/api/admin/publish', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data, style }),
+        body: JSON.stringify({ siteContent: cms }),
       });
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         message?: string;
         error?: string;
       };
       if (!res.ok || !json.ok) {
-        showNotice(json.error || 'Publish failed.');
+        showNotice(json.error || `Publish failed (HTTP ${res.status}).`);
         return;
       }
-      showNotice(json.message || 'Published live! Vercel is redeploying.');
+      showNotice(json.message || 'Published! Vercel is redeploying your full website.');
     } catch {
       showNotice('Network error while publishing.');
     } finally {
@@ -105,41 +125,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const handleDownloadTsSource = () => {
-    const src = buildResumeDefaultsTs(data, style);
-    const blob = new Blob([src], { type: 'text/typescript' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'resumeDefaults.ts';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showNotice('Downloaded resumeDefaults.ts — replace src/resumeDefaults.ts and push!');
-  };
-
-  const handleCopyPlainText = async () => {
-    try {
-      await navigator.clipboard.writeText(resumeToPlainText(data, style));
-      showNotice('Copied ATS-friendly plain text.');
-    } catch {
-      showNotice('Copy failed — please allow clipboard access.');
-    }
-  };
-
   const handleExportJson = () => {
-    const payload = JSON.stringify({ data, style }, null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(cms, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'resume-config.json';
+    a.download = 'siteContent.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showNotice('Exported JSON backup.');
+    showNotice('Exported src/siteContent.json backup!');
   };
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -148,35 +144,117 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
-        if (parsed.data) setData({ ...DEFAULT_RESUME_DATA, ...parsed.data });
-        if (parsed.style) setStyle({ ...DEFAULT_RESUME_STYLE, ...parsed.style });
-        showNotice('Imported JSON config.');
+        const parsed = JSON.parse(String(reader.result)) as Partial<SiteContent>;
+        if (!parsed.greeting || !Array.isArray(parsed.projects)) {
+          showNotice('Invalid siteContent.json format.');
+          return;
+        }
+        setCms({ ...structuredClone(DEFAULT_SITE), ...parsed });
+        showNotice('Imported website data!');
       } catch {
-        showNotice('Invalid JSON file.');
+        showNotice('Could not parse JSON file.');
       }
     };
     reader.readAsText(file);
     e.target.value = '';
   };
 
+  const handleReset = () => {
+    if (!window.confirm('Discard local draft and reload current live site content?')) return;
+    localStorage.removeItem(CMS_STORAGE_KEY);
+    setCms(structuredClone(DEFAULT_SITE));
+    showNotice('Reset to live site content.');
+  };
+
+  const syncResumeFromSite = () => {
+    setCms((prev) => ({
+      ...prev,
+      resumeData: {
+        ...prev.resumeData,
+        fullName: prev.greeting.title,
+        title: prev.greeting.subTitle,
+        email: prev.greeting.email,
+        phone: prev.greeting.phone,
+        location: prev.greeting.location,
+        linkedin: prev.socialMediaLinks.linkedin,
+        github: prev.socialMediaLinks.github,
+        summary: prev.greeting.summary,
+        skills: prev.groupedSkills.map((g, i) => ({
+          id: `sk-sync-${i}`,
+          category: g.category,
+          items: g.skills.join(', '),
+        })),
+        education: prev.degrees.map((d, i) => ({
+          id: `edu-sync-${i}`,
+          degree: d.title,
+          institution: d.subtitle,
+          dates: d.duration,
+          details: d.grade || '',
+        })),
+        experience: prev.experiences.map((x, i) => ({
+          id: `exp-sync-${i}`,
+          role: x.title,
+          organization: x.company,
+          dates: x.duration,
+          bullets: x.responsibilities?.length ? x.responsibilities : [x.description],
+        })),
+        projects: prev.projects.map((p, i) => ({
+          id: `proj-sync-${i}`,
+          name: p.subtitle ? `${p.name} — ${p.subtitle}` : p.name,
+          tech: p.languages.map((l) => l.name).join(' · '),
+          link: p.liveDemoUrl || undefined,
+          bullets: p.highlights,
+        })),
+        certifications: prev.certifications.map((c) => c.title),
+        leadership: prev.leadership.map((l) => `${l.role} — ${l.description}`),
+      },
+    }));
+    showNotice('Synced Resume content from your website data!');
+  };
+
+  const handleDownloadWord = () => {
+    const html = resumeToWordHtml(cms.resumeData, cms.resumeStyle);
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${cms.resumeData.fullName.replace(/\s+/g, '_')}_Resume.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showNotice('Downloaded Word (.doc) file!');
+  };
+
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(resumeToPlainText(cms.resumeData, cms.resumeStyle));
+      showNotice('Copied ATS plain text!');
+    } catch {
+      showNotice('Clipboard permission denied.');
+    }
+  };
+
   const handleUploadPdf = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== 'application/pdf') {
-      showNotice('Please select a valid PDF file.');
+      showNotice('Please pick a PDF file.');
       return;
     }
     if (file.size > 2.5 * 1024 * 1024) {
-      showNotice('PDF exceeds 2.5 MB limit for local preview.');
+      showNotice('PDF exceeds 2.5 MB limit.');
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      setData((prev) => ({
-        ...prev,
-        customPdfDataUrl: String(reader.result),
-        customPdfName: file.name,
+      setCms((p) => ({
+        ...p,
+        resumeData: {
+          ...p.resumeData,
+          customPdfDataUrl: String(reader.result),
+          customPdfName: file.name,
+        },
       }));
       showNotice(`Attached PDF: ${file.name}`);
     };
@@ -184,128 +262,86 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     e.target.value = '';
   };
 
-  const handleReset = () => {
-    if (!window.confirm('Reset local draft back to src/resumeDefaults.ts?')) return;
-    setData(DEFAULT_RESUME_DATA);
-    setStyle(DEFAULT_RESUME_STYLE);
-    localStorage.removeItem(RESUME_STORAGE_KEY);
-    showNotice('Reset to default resume.');
+  const updateProject = (idx: number, patch: Partial<ProjectItem>) => {
+    setCms((p) => ({
+      ...p,
+      projects: p.projects.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }));
   };
 
-  const moveSection = (index: number, direction: -1 | 1) => {
-    setStyle((prev) => {
-      const order = [...prev.sectionOrder];
-      const next = index + direction;
-      if (next < 0 || next >= order.length) return prev;
-      [order[index], order[next]] = [order[next], order[index]];
-      return { ...prev, sectionOrder: order };
-    });
+  const updateExperience = (idx: number, patch: Partial<ExperienceItem>) => {
+    setCms((p) => ({
+      ...p,
+      experiences: p.experiences.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }));
   };
 
-  const toggleSectionVisibility = (id: ResumeSectionId) => {
-    setStyle((prev) => {
-      const exists = prev.hiddenSections.includes(id);
-      return {
-        ...prev,
-        hiddenSections: exists
-          ? prev.hiddenSections.filter((s) => s !== id)
-          : [...prev.hiddenSections, id],
-      };
-    });
+  const updateDegree = (idx: number, patch: Partial<Degree>) => {
+    setCms((p) => ({
+      ...p,
+      degrees: p.degrees.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }));
   };
 
-  const updateBulletText = (
-    list: 'experience' | 'projects',
-    itemId: string,
-    raw: string
-  ) => {
-    setData((prev) => ({
-      ...prev,
-      [list]: prev[list].map((item) =>
-        item.id === itemId ? { ...item, bullets: raw.split('\n') } : item
-      ),
+  const updateCert = (idx: number, patch: Partial<Certification>) => {
+    setCms((p) => ({
+      ...p,
+      certifications: p.certifications.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }));
+  };
+
+  const updateLeadership = (idx: number, patch: Partial<LeadershipItem>) => {
+    setCms((p) => ({
+      ...p,
+      leadership: p.leadership.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     }));
   };
 
   return (
     <div className="page-view resume-page-root">
       <section className="page-section container" aria-labelledby="admin-title">
-        {/* Private Admin Header */}
+        {/* Global Admin Header */}
         <div className="page-header no-print">
           <div>
             <span className="eyebrow">
               {remoteMode
-                ? 'Private Owner Session · Secured HttpOnly Cookie'
-                : 'Private Local Admin · Development Mode'}
+                ? `Full Website CMS · Autosaved${savedTime ? ` ${savedTime}` : ''}`
+                : 'Local Admin CMS · Development Mode'}
             </span>
-            <h1
-              id="admin-title"
-              style={{ fontSize: 'clamp(2rem, 4.2vw, 3.2rem)', marginBottom: 0 }}
-            >
-              Resume <span className="accent-gradient">Admin Panel.</span>
+            <h1 id="admin-title" style={{ fontSize: 'clamp(2rem, 4.2vw, 3.2rem)', marginBottom: 0 }}>
+              Website <span className="accent-gradient">Admin Panel.</span>
             </h1>
           </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+
+          <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
             {remoteMode && publishConfigured ? (
               <button
                 type="button"
                 className="btn btn-primary"
                 disabled={publishing}
-                onClick={handlePublishLive}
+                onClick={handlePublishAll}
               >
-                {publishing ? 'Publishing...' : 'Publish Live ↑'}
+                {publishing ? 'Publishing...' : 'Publish Full Website ↑'}
               </button>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={handleDownloadTsSource}>
-                Export resumeDefaults.ts ↓
+              <button type="button" className="btn btn-primary" onClick={handleExportJson}>
+                Export siteContent.json ↓
               </button>
             )}
+            <button type="button" className="btn" onClick={handleExportJson}>
+              Backup JSON
+            </button>
+            <input ref={importRef} type="file" accept="application/json" hidden onChange={handleImportJson} />
+            <button type="button" className="btn" onClick={() => importRef.current?.click()}>
+              Import
+            </button>
             <button type="button" className="btn" onClick={onExit}>
-              View Public Site
+              Public Site
             </button>
             {remoteMode && onLogout && (
               <button type="button" className="btn btn-danger-ghost" onClick={onLogout}>
                 Sign Out
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Action Toolbar */}
-        <div className="resume-toolbar no-print" role="toolbar" aria-label="Admin resume actions">
-          <div className="resume-toolbar-left">
-            <button className="btn btn-primary" type="button" onClick={() => window.print()}>
-              Print / Save PDF ↓
-            </button>
-            <button className="btn" type="button" onClick={handleDownloadWord}>
-              Word (.doc) ↓
-            </button>
-            <button className="btn" type="button" onClick={handleCopyPlainText}>
-              Copy Text
-            </button>
-          </div>
-
-          <div className="resume-toolbar-right">
-            {!data.customPdfDataUrl && (
-              <div className="zoom-controls" aria-label="Preview zoom">
-                <button
-                  type="button"
-                  className="icon-btn zoom-btn"
-                  aria-label="Zoom out"
-                  onClick={() => setZoom((z) => Math.max(60, z - 10))}
-                >
-                  −
-                </button>
-                <span className="zoom-label">{zoom}%</span>
-                <button
-                  type="button"
-                  className="icon-btn zoom-btn"
-                  aria-label="Zoom in"
-                  onClick={() => setZoom((z) => Math.min(125, z + 10))}
-                >
-                  +
-                </button>
-              </div>
             )}
           </div>
         </div>
@@ -316,832 +352,1329 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         )}
 
-        {/* Mobile pane switcher */}
-        <div className="filters mobile-pane-toggle no-print" role="group" aria-label="Switch mobile pane">
-          <button
-            type="button"
-            className="filter"
-            aria-pressed={mobilePane === 'editor'}
-            onClick={() => setMobilePane('editor')}
-          >
-            Editor
-          </button>
-          <button
-            type="button"
-            className="filter"
-            aria-pressed={mobilePane === 'preview'}
-            onClick={() => setMobilePane('preview')}
-          >
-            Preview
-          </button>
+        {/* Top-Level Website Section Tabs */}
+        <div className="cms-tabs no-print" role="tablist" aria-label="Website sections">
+          {(
+            [
+              ['identity', 'Home & Contact'],
+              ['projects', `Projects (${cms.projects.length})`],
+              ['experience', `Experience & Edu (${cms.experiences.length})`],
+              ['certifications', `Certifications (${cms.certifications.length})`],
+              ['skills', `Skills & Leadership (${cms.groupedSkills.length})`],
+              ['resume', 'Resume Studio'],
+            ] as [MainTab, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mainTab === key}
+              className={`filter ${mainTab === key ? 'cms-tab-active' : ''}`}
+              aria-pressed={mainTab === key}
+              onClick={() => setMainTab(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="resume-workspace is-editing">
-          <aside
-            className={`resume-studio no-print ${mobilePane === 'preview' ? 'hide-mobile' : ''}`}
-            aria-label="Word-like Resume Editor"
-          >
-            <div className="studio-banner">
-              <strong>{remoteMode ? 'Authenticated Owner Session' : 'Owner-Only Local Control'}</strong>
-              <small>
-                Autosaved on this device{updatedAt ? ` · ${updatedAt}` : ''}.{' '}
-                {remoteMode && publishConfigured
-                  ? 'Click Publish Live to update your site globally.'
-                  : 'Export resumeDefaults.ts or add GITHUB_TOKEN for 1-click live publish.'}
-              </small>
-            </div>
-
-            <div className="studio-tabs" role="tablist" aria-label="Editor tabs">
-              {(
-                [
-                  ['style', 'Style'],
-                  ['sections', 'Layout'],
-                  ['content', 'Content'],
-                  ['publish', 'Publish'],
-                ] as [StudioTab, string][]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === key}
-                  className={`studio-tab ${activeTab === key ? 'active' : ''}`}
-                  onClick={() => setActiveTab(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="studio-body">
-              {activeTab === 'style' && (
-                <div className="studio-stack">
-                  <div className="studio-field">
-                    <label>Template Design</label>
-                    <div className="template-grid">
-                      {(
-                        [
-                          ['classic', 'Classic'],
-                          ['modern', 'Modern'],
-                          ['sidebar', 'Split Sidebar'],
-                          ['tech', 'Tech Mono'],
-                        ] as [ResumeTemplate, string][]
-                      ).map(([tpl, label]) => (
-                        <button
-                          key={tpl}
-                          type="button"
-                          className={`mini-chip ${style.template === tpl ? 'active' : ''}`}
-                          onClick={() => setStyle((s) => ({ ...s, template: tpl }))}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="studio-field">
-                    <label htmlFor="adm-font">Font Family</label>
-                    <select
-                      id="adm-font"
-                      value={style.font}
+        {/* =============== TAB 1: HOME, IDENTITY & CONTACT =============== */}
+        {mainTab === 'identity' && (
+          <div className="cms-grid">
+            <div className="cms-card">
+              <h3>Identity &amp; Hero</h3>
+              <div className="cms-fields">
+                <label>Full Name</label>
+                <input
+                  value={cms.greeting.title}
+                  onChange={(e) =>
+                    setCms((p) => ({ ...p, greeting: { ...p.greeting, title: e.target.value } }))
+                  }
+                />
+                <div className="studio-row-2">
+                  <div>
+                    <label>Nickname / Monogram</label>
+                    <input
+                      value={cms.greeting.nickname}
                       onChange={(e) =>
-                        setStyle((s) => ({ ...s, font: e.target.value as ResumeFont }))
+                        setCms((p) => ({
+                          ...p,
+                          greeting: { ...p.greeting, nickname: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label>Navbar Logo</label>
+                    <input
+                      value={cms.greeting.logo_name}
+                      onChange={(e) =>
+                        setCms((p) => ({
+                          ...p,
+                          greeting: { ...p.greeting, logo_name: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <label>Headline / Role Subtitle</label>
+                <input
+                  value={cms.greeting.subTitle}
+                  onChange={(e) =>
+                    setCms((p) => ({ ...p, greeting: { ...p.greeting, subTitle: e.target.value } }))
+                  }
+                />
+                <label>Short Hero Lead (Home page)</label>
+                <textarea
+                  rows={3}
+                  value={cms.greeting.heroSummary}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      greeting: { ...p.greeting, heroSummary: e.target.value },
+                    }))
+                  }
+                />
+                <label>Full Professional Summary (About page)</label>
+                <textarea
+                  rows={5}
+                  value={cms.greeting.summary}
+                  onChange={(e) =>
+                    setCms((p) => ({ ...p, greeting: { ...p.greeting, summary: e.target.value } }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="cms-card">
+              <h3>Contact, Links &amp; Marquee</h3>
+              <div className="cms-fields">
+                <label>Email</label>
+                <input
+                  value={cms.greeting.email}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      greeting: { ...p.greeting, email: e.target.value },
+                      socialMediaLinks: { ...p.socialMediaLinks, gmail: e.target.value },
+                      contactConfig: { ...p.contactConfig, email: e.target.value },
+                    }))
+                  }
+                />
+                <div className="studio-row-2">
+                  <div>
+                    <label>Phone Display</label>
+                    <input
+                      value={cms.greeting.phone}
+                      onChange={(e) =>
+                        setCms((p) => ({
+                          ...p,
+                          greeting: { ...p.greeting, phone: e.target.value },
+                          socialMediaLinks: {
+                            ...p.socialMediaLinks,
+                            phoneDisplay: e.target.value,
+                            phone: e.target.value.replace(/\s+/g, ''),
+                          },
+                          contactConfig: {
+                            ...p.contactConfig,
+                            phone: e.target.value,
+                            phoneHref: `tel:${e.target.value.replace(/\s+/g, '')}`,
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label>Location</label>
+                    <input
+                      value={cms.greeting.location}
+                      onChange={(e) =>
+                        setCms((p) => ({
+                          ...p,
+                          greeting: { ...p.greeting, location: e.target.value },
+                          contactConfig: { ...p.contactConfig, location: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <label>GitHub URL</label>
+                <input
+                  value={cms.socialMediaLinks.github}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      socialMediaLinks: { ...p.socialMediaLinks, github: e.target.value },
+                      contactConfig: { ...p.contactConfig, github: e.target.value },
+                    }))
+                  }
+                />
+                <label>LinkedIn URL</label>
+                <input
+                  value={cms.socialMediaLinks.linkedin}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      socialMediaLinks: { ...p.socialMediaLinks, linkedin: e.target.value },
+                      contactConfig: { ...p.contactConfig, linkedin: e.target.value },
+                    }))
+                  }
+                />
+                <label>Contact Page Subtitle</label>
+                <input
+                  value={cms.contactConfig.subtitle}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      contactConfig: { ...p.contactConfig, subtitle: e.target.value },
+                    }))
+                  }
+                />
+                <label>Competencies Marquee Items (one per line)</label>
+                <textarea
+                  rows={5}
+                  value={cms.competenciesStrip.join('\n')}
+                  onChange={(e) =>
+                    setCms((p) => ({
+                      ...p,
+                      competenciesStrip: e.target.value.split('\n').filter((x) => x.trim()),
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =============== TAB 2: PROJECTS =============== */}
+        {mainTab === 'projects' && (
+          <div className="cms-stack">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <p style={{ margin: 0 }}>Edit cards, live links, tags, and highlights for your Projects page.</p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  setCms((p) => ({
+                    ...p,
+                    projects: [
+                      ...p.projects,
+                      {
+                        id: `proj-${Date.now()}`,
+                        name: 'New Project',
+                        category: 'ai',
+                        artClass: 'art-one',
+                        miniTitle: 'project.app',
+                        eyebrow: 'AI / ML',
+                        badge: 'New',
+                        description: 'Short description of your project.',
+                        highlights: ['Built with Python and React.'],
+                        languages: [{ name: 'Python', color: '#3572A5' }],
+                        githubUrl: p.socialMediaLinks.github,
+                        liveDemoUrl: '',
+                      },
+                    ],
+                  }))
+                }
+              >
+                + Add Project
+              </button>
+            </div>
+
+            {cms.projects.map((proj, idx) => (
+              <div key={proj.id} className="cms-card">
+                <div className="cms-card-head">
+                  <strong>{proj.name}</strong>
+                  <div className="order-btns">
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === 0}
+                      onClick={() => setCms((p) => ({ ...p, projects: moveItem(p.projects, idx, -1) }))}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === cms.projects.length - 1}
+                      onClick={() => setCms((p) => ({ ...p, projects: moveItem(p.projects, idx, 1) }))}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip danger"
+                      onClick={() =>
+                        setCms((p) => ({ ...p, projects: p.projects.filter((_, i) => i !== idx) }))
                       }
                     >
-                      <option value="serif">Georgia / Editorial Serif</option>
-                      <option value="sans">Inter / Modern Sans</option>
-                      <option value="system">Calibri / Clean System</option>
-                      <option value="mono">JetBrains Mono / Technical</option>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+
+                <div className="cms-fields-grid">
+                  <div>
+                    <label>Project Name</label>
+                    <input value={proj.name} onChange={(e) => updateProject(idx, { name: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Subtitle (optional)</label>
+                    <input
+                      value={proj.subtitle || ''}
+                      onChange={(e) => updateProject(idx, { subtitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Category</label>
+                    <select
+                      value={proj.category}
+                      onChange={(e) =>
+                        updateProject(idx, { category: e.target.value as 'ai' | 'nlp' | 'web' })
+                      }
+                    >
+                      <option value="ai">AI / Machine Learning</option>
+                      <option value="nlp">NLP &amp; Sentiment</option>
+                      <option value="web">GenAI &amp; Web Apps</option>
                     </select>
                   </div>
-
-                  <div className="studio-field">
-                    <label htmlFor="adm-heading">Section Heading Style</label>
+                  <div>
+                    <label>Card Art Color</label>
                     <select
-                      id="adm-heading"
-                      value={style.headingStyle}
+                      value={proj.artClass}
+                      onChange={(e) => updateProject(idx, { artClass: e.target.value })}
+                    >
+                      <option value="art-one">Emerald Gradient</option>
+                      <option value="art-two">Purple Gradient</option>
+                      <option value="art-three">Terracotta Gradient</option>
+                      <option value="art-four">Ocean Teal Gradient</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Eyebrow Label</label>
+                    <input
+                      value={proj.eyebrow}
+                      onChange={(e) => updateProject(idx, { eyebrow: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Badge Text</label>
+                    <input
+                      value={proj.badge || ''}
+                      onChange={(e) => updateProject(idx, { badge: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Mini Window Title</label>
+                    <input
+                      value={proj.miniTitle}
+                      onChange={(e) => updateProject(idx, { miniTitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Tech Stack Tags (comma-separated)</label>
+                    <input
+                      value={proj.languages.map((l) => l.name).join(', ')}
                       onChange={(e) =>
-                        setStyle((s) => ({
-                          ...s,
-                          headingStyle: e.target.value as ResumeHeadingStyle,
+                        updateProject(idx, {
+                          languages: e.target.value
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .map((name) => ({ name, color: '#bbf36b' })),
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label>GitHub URL</label>
+                    <input
+                      value={proj.githubUrl || ''}
+                      onChange={(e) => updateProject(idx, { githubUrl: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Live Demo URL</label>
+                    <input
+                      value={proj.liveDemoUrl || ''}
+                      onChange={(e) => updateProject(idx, { liveDemoUrl: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Description</label>
+                <textarea
+                  rows={2}
+                  value={proj.description}
+                  onChange={(e) => updateProject(idx, { description: e.target.value })}
+                />
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>
+                  Modal Highlights (one bullet per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={proj.highlights.join('\n')}
+                  onChange={(e) =>
+                    updateProject(idx, {
+                      highlights: e.target.value.split('\n').filter((x) => x.trim()),
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* =============== TAB 3: EXPERIENCE & EDUCATION =============== */}
+        {mainTab === 'experience' && (
+          <div className="cms-stack">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <h3 style={{ margin: 0 }}>Work &amp; Internships</h3>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  setCms((p) => ({
+                    ...p,
+                    experiences: [
+                      {
+                        title: 'New Role',
+                        company: 'Organization',
+                        duration: '2026 – Present',
+                        location: 'Internship',
+                        description: 'Short role summary.',
+                        responsibilities: ['Key impact bullet.'],
+                        color: '#bbf36b',
+                      },
+                      ...p.experiences,
+                    ],
+                  }))
+                }
+              >
+                + Add Experience
+              </button>
+            </div>
+
+            {cms.experiences.map((exp, idx) => (
+              <div key={`${exp.company}-${idx}`} className="cms-card">
+                <div className="cms-card-head">
+                  <strong>
+                    {exp.title} — {exp.company}
+                  </strong>
+                  <div className="order-btns">
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        setCms((p) => ({ ...p, experiences: moveItem(p.experiences, idx, -1) }))
+                      }
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === cms.experiences.length - 1}
+                      onClick={() =>
+                        setCms((p) => ({ ...p, experiences: moveItem(p.experiences, idx, 1) }))
+                      }
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip danger"
+                      onClick={() =>
+                        setCms((p) => ({
+                          ...p,
+                          experiences: p.experiences.filter((_, i) => i !== idx),
                         }))
                       }
                     >
-                      <option value="rule">Uppercase + Bottom Rule</option>
-                      <option value="accent">Left Accent Bar</option>
-                      <option value="pill">Subtle Highlight Strip</option>
-                      <option value="clean">Minimal Bold</option>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <div className="cms-fields-grid">
+                  <div>
+                    <label>Role Title</label>
+                    <input value={exp.title} onChange={(e) => updateExperience(idx, { title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Company / Organization</label>
+                    <input value={exp.company} onChange={(e) => updateExperience(idx, { company: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Duration</label>
+                    <input value={exp.duration} onChange={(e) => updateExperience(idx, { duration: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Badge / Type</label>
+                    <input value={exp.location} onChange={(e) => updateExperience(idx, { location: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Accent Color</label>
+                    <input
+                      type="color"
+                      value={exp.color}
+                      onChange={(e) => updateExperience(idx, { color: e.target.value })}
+                      className="swatch-picker"
+                      style={{ width: '60px', height: '38px' }}
+                    />
+                  </div>
+                </div>
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Summary</label>
+                <textarea
+                  rows={2}
+                  value={exp.description}
+                  onChange={(e) => updateExperience(idx, { description: e.target.value })}
+                />
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>
+                  Bullets (one per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={(exp.responsibilities || []).join('\n')}
+                  onChange={(e) =>
+                    updateExperience(idx, {
+                      responsibilities: e.target.value.split('\n').filter((x) => x.trim()),
+                    })
+                  }
+                />
+              </div>
+            ))}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', flexWrap: 'wrap', gap: '10px' }}>
+              <h3 style={{ margin: 0 }}>Education</h3>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  setCms((p) => ({
+                    ...p,
+                    degrees: [
+                      ...p.degrees,
+                      {
+                        title: 'Degree Name',
+                        subtitle: 'Institution Name',
+                        alt_name: 'INST',
+                        duration: '2024 – 2027',
+                        grade: '',
+                        descriptions: ['Coursework highlight.'],
+                      },
+                    ],
+                  }))
+                }
+              >
+                + Add Education
+              </button>
+            </div>
+
+            {cms.degrees.map((deg, idx) => (
+              <div key={`${deg.alt_name}-${idx}`} className="cms-card">
+                <div className="cms-card-head">
+                  <strong>{deg.title}</strong>
+                  <button
+                    type="button"
+                    className="mini-chip danger"
+                    onClick={() =>
+                      setCms((p) => ({ ...p, degrees: p.degrees.filter((_, i) => i !== idx) }))
+                    }
+                  >
+                    Delete
+                  </button>
+                </div>
+                <div className="cms-fields-grid">
+                  <div>
+                    <label>Degree</label>
+                    <input value={deg.title} onChange={(e) => updateDegree(idx, { title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Institution</label>
+                    <input value={deg.subtitle} onChange={(e) => updateDegree(idx, { subtitle: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Duration</label>
+                    <input value={deg.duration} onChange={(e) => updateDegree(idx, { duration: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Short Badge</label>
+                    <input value={deg.alt_name} onChange={(e) => updateDegree(idx, { alt_name: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Grade / Semester</label>
+                    <input value={deg.grade || ''} onChange={(e) => updateDegree(idx, { grade: e.target.value })} />
+                  </div>
+                </div>
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>
+                  Bullets (one per line)
+                </label>
+                <textarea
+                  rows={2}
+                  value={deg.descriptions.join('\n')}
+                  onChange={(e) =>
+                    updateDegree(idx, {
+                      descriptions: e.target.value.split('\n').filter((x) => x.trim()),
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* =============== TAB 4: CERTIFICATIONS =============== */}
+        {mainTab === 'certifications' && (
+          <div className="cms-stack">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <p style={{ margin: 0 }}>Customize the 3D foil cards on your Certifications page.</p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  setCms((p) => ({
+                    ...p,
+                    certifications: [
+                      ...p.certifications,
+                      {
+                        id: `cert-${Date.now()}`,
+                        title: 'New Certification',
+                        subtitle: 'Issuer Name',
+                        category: 'ai',
+                        description: 'Summary of skills covered.',
+                        certificate_link: '',
+                        alt_name: 'NEW',
+                        seal: 'AI',
+                        color_code: '#bbf36b',
+                        date: '2026',
+                      },
+                    ],
+                  }))
+                }
+              >
+                + Add Certification
+              </button>
+            </div>
+
+            {cms.certifications.map((cert, idx) => (
+              <div key={cert.id} className="cms-card">
+                <div className="cms-card-head">
+                  <strong>{cert.title}</strong>
+                  <div className="order-btns">
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        setCms((p) => ({
+                          ...p,
+                          certifications: moveItem(p.certifications, idx, -1),
+                        }))
+                      }
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      disabled={idx === cms.certifications.length - 1}
+                      onClick={() =>
+                        setCms((p) => ({
+                          ...p,
+                          certifications: moveItem(p.certifications, idx, 1),
+                        }))
+                      }
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip danger"
+                      onClick={() =>
+                        setCms((p) => ({
+                          ...p,
+                          certifications: p.certifications.filter((_, i) => i !== idx),
+                        }))
+                      }
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <div className="cms-fields-grid">
+                  <div>
+                    <label>Title</label>
+                    <input value={cert.title} onChange={(e) => updateCert(idx, { title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Issuer</label>
+                    <input value={cert.subtitle} onChange={(e) => updateCert(idx, { subtitle: e.target.value })} />
+                  </div>
+                  <div>
+                    <label>Category</label>
+                    <select
+                      value={cert.category}
+                      onChange={(e) =>
+                        updateCert(idx, { category: e.target.value as 'ai' | 'security' | 'corporate' })
+                      }
+                    >
+                      <option value="ai">AI &amp; Cloud</option>
+                      <option value="security">LLM &amp; Security</option>
+                      <option value="corporate">Corporate Program</option>
                     </select>
                   </div>
-
-                  <div className="studio-field">
-                    <label htmlFor="adm-color">Accent Color</label>
-                    <div className="color-swatches">
-                      {ACCENT_PRESETS.map((preset) => (
-                        <button
-                          key={preset.value}
-                          type="button"
-                          className={`swatch ${style.accentColor === preset.value ? 'active' : ''}`}
-                          style={{ background: preset.value }}
-                          title={preset.label}
-                          aria-label={preset.label}
-                          onClick={() =>
-                            setStyle((s) => ({ ...s, accentColor: preset.value }))
-                          }
-                        />
-                      ))}
-                      <input
-                        id="adm-color"
-                        type="color"
-                        value={style.accentColor}
-                        onChange={(e) =>
-                          setStyle((s) => ({ ...s, accentColor: e.target.value }))
-                        }
-                        className="swatch-picker"
-                      />
-                    </div>
+                  <div>
+                    <label>Date / Label</label>
+                    <input value={cert.date || ''} onChange={(e) => updateCert(idx, { date: e.target.value })} />
                   </div>
-
-                  <div className="studio-row-2">
-                    <div className="studio-field">
-                      <label htmlFor="adm-size">Font Size ({style.fontSizePt}pt)</label>
-                      <input
-                        id="adm-size"
-                        type="range"
-                        min={8.5}
-                        max={12}
-                        step={0.25}
-                        value={style.fontSizePt}
-                        onChange={(e) =>
-                          setStyle((s) => ({ ...s, fontSizePt: Number(e.target.value) }))
-                        }
-                      />
-                    </div>
-                    <div className="studio-field">
-                      <label htmlFor="adm-lh">Line Height ({style.lineHeight})</label>
-                      <input
-                        id="adm-lh"
-                        type="range"
-                        min={1.2}
-                        max={1.7}
-                        step={0.04}
-                        value={style.lineHeight}
-                        onChange={(e) =>
-                          setStyle((s) => ({ ...s, lineHeight: Number(e.target.value) }))
-                        }
-                      />
-                    </div>
+                  <div>
+                    <label>Seal Emblem (2-4 letters)</label>
+                    <input value={cert.seal} onChange={(e) => updateCert(idx, { seal: e.target.value })} />
                   </div>
-
-                  <div className="studio-row-2">
-                    <div className="studio-field">
-                      <label htmlFor="adm-margin">Margins ({style.marginMm}mm)</label>
-                      <input
-                        id="adm-margin"
-                        type="range"
-                        min={8}
-                        max={24}
-                        step={1}
-                        value={style.marginMm}
-                        onChange={(e) =>
-                          setStyle((s) => ({ ...s, marginMm: Number(e.target.value) }))
-                        }
-                      />
-                    </div>
-                    <div className="studio-field">
-                      <label htmlFor="adm-gap">Section Gap ({style.sectionGapPx}px)</label>
-                      <input
-                        id="adm-gap"
-                        type="range"
-                        min={8}
-                        max={26}
-                        step={1}
-                        value={style.sectionGapPx}
-                        onChange={(e) =>
-                          setStyle((s) => ({ ...s, sectionGapPx: Number(e.target.value) }))
-                        }
-                      />
-                    </div>
+                  <div>
+                    <label>Short Tag</label>
+                    <input value={cert.alt_name} onChange={(e) => updateCert(idx, { alt_name: e.target.value })} />
                   </div>
-
-                  <div className="studio-row-2">
-                    <div className="studio-field">
-                      <label>Paper Size</label>
-                      <div className="template-grid">
-                        <button
-                          type="button"
-                          className={`mini-chip ${style.paperSize === 'a4' ? 'active' : ''}`}
-                          onClick={() => setStyle((s) => ({ ...s, paperSize: 'a4' }))}
-                        >
-                          A4
-                        </button>
-                        <button
-                          type="button"
-                          className={`mini-chip ${style.paperSize === 'letter' ? 'active' : ''}`}
-                          onClick={() => setStyle((s) => ({ ...s, paperSize: 'letter' }))}
-                        >
-                          Letter
-                        </button>
-                      </div>
-                    </div>
-                    <div className="studio-field">
-                      <label>Text Align</label>
-                      <div className="template-grid">
-                        <button
-                          type="button"
-                          className={`mini-chip ${style.textAlign === 'left' ? 'active' : ''}`}
-                          onClick={() => setStyle((s) => ({ ...s, textAlign: 'left' }))}
-                        >
-                          Left
-                        </button>
-                        <button
-                          type="button"
-                          className={`mini-chip ${style.textAlign === 'justify' ? 'active' : ''}`}
-                          onClick={() => setStyle((s) => ({ ...s, textAlign: 'justify' }))}
-                        >
-                          Justify
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <label className="studio-check">
+                  <div>
+                    <label>Verify Link (optional)</label>
                     <input
-                      type="checkbox"
-                      checked={style.uppercaseName}
+                      value={cert.certificate_link || ''}
+                      placeholder="https://..."
+                      onChange={(e) => updateCert(idx, { certificate_link: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label>Card Accent Color</label>
+                    <input
+                      type="color"
+                      value={cert.color_code}
+                      onChange={(e) => updateCert(idx, { color_code: e.target.value })}
+                      className="swatch-picker"
+                      style={{ width: '60px', height: '38px' }}
+                    />
+                  </div>
+                </div>
+                <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Description</label>
+                <textarea
+                  rows={2}
+                  value={cert.description}
+                  onChange={(e) => updateCert(idx, { description: e.target.value })}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* =============== TAB 5: SKILLS & LEADERSHIP =============== */}
+        {mainTab === 'skills' && (
+          <div className="cms-grid">
+            <div className="cms-card">
+              <div className="cms-card-head">
+                <h3 style={{ margin: 0 }}>Technical Skill Categories</h3>
+                <button
+                  type="button"
+                  className="mini-chip active"
+                  onClick={() =>
+                    setCms((p) => ({
+                      ...p,
+                      groupedSkills: [...p.groupedSkills, { category: 'New Group', skills: ['Skill A'] }],
+                    }))
+                  }
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="cms-fields">
+                {cms.groupedSkills.map((g, idx) => (
+                  <div key={`${idx}`} className="studio-item-card">
+                    <div className="studio-item-head">
+                      <input
+                        value={g.category}
+                        onChange={(e) =>
+                          setCms((p) => ({
+                            ...p,
+                            groupedSkills: p.groupedSkills.map((row, i) =>
+                              i === idx ? { ...row, category: e.target.value } : row
+                            ),
+                          }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="mini-chip danger"
+                        onClick={() =>
+                          setCms((p) => ({
+                            ...p,
+                            groupedSkills: p.groupedSkills.filter((_, i) => i !== idx),
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <input
+                      value={g.skills.join(', ')}
+                      placeholder="Skill 1, Skill 2, ..."
                       onChange={(e) =>
-                        setStyle((s) => ({ ...s, uppercaseName: e.target.checked }))
+                        setCms((p) => ({
+                          ...p,
+                          groupedSkills: p.groupedSkills.map((row, i) =>
+                            i === idx
+                              ? {
+                                  ...row,
+                                  skills: e.target.value
+                                    .split(',')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean),
+                                }
+                              : row
+                          ),
+                        }))
                       }
                     />
-                    <span>Uppercase Header Name</span>
-                  </label>
-                </div>
-              )}
-
-              {activeTab === 'sections' && (
-                <div className="studio-stack">
-                  <p style={{ fontSize: '0.8rem', marginBottom: '4px' }}>
-                    Reorder or hide/show sections live.
-                  </p>
-                  {style.sectionOrder.map((id, idx) => {
-                    const hidden = style.hiddenSections.includes(id);
-                    return (
-                      <div key={id} className={`section-order-row ${hidden ? 'is-hidden' : ''}`}>
-                        <label className="studio-check" style={{ margin: 0, flex: 1 }}>
-                          <input
-                            type="checkbox"
-                            checked={!hidden}
-                            onChange={() => toggleSectionVisibility(id)}
-                          />
-                          <span>{SECTION_LABELS[id]}</span>
-                        </label>
-                        <div className="order-btns">
-                          <button
-                            type="button"
-                            className="mini-chip"
-                            disabled={idx === 0}
-                            onClick={() => moveSection(idx, -1)}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            className="mini-chip"
-                            disabled={idx === style.sectionOrder.length - 1}
-                            onClick={() => moveSection(idx, 1)}
-                          >
-                            ↓
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {activeTab === 'content' && (
-                <div className="studio-stack">
-                  <details open className="studio-accordion">
-                    <summary>Header &amp; Contact</summary>
-                    <div className="studio-acc-body">
-                      <label>Full Name</label>
-                      <input
-                        value={data.fullName}
-                        onChange={(e) => setData((d) => ({ ...d, fullName: e.target.value }))}
-                      />
-                      <label>Title</label>
-                      <input
-                        value={data.title}
-                        onChange={(e) => setData((d) => ({ ...d, title: e.target.value }))}
-                      />
-                      <label>Email</label>
-                      <input
-                        value={data.email}
-                        onChange={(e) => setData((d) => ({ ...d, email: e.target.value }))}
-                      />
-                      <label>Phone</label>
-                      <input
-                        value={data.phone}
-                        onChange={(e) => setData((d) => ({ ...d, phone: e.target.value }))}
-                      />
-                      <label>Location</label>
-                      <input
-                        value={data.location}
-                        onChange={(e) => setData((d) => ({ ...d, location: e.target.value }))}
-                      />
-                      <label>LinkedIn URL</label>
-                      <input
-                        value={data.linkedin}
-                        onChange={(e) => setData((d) => ({ ...d, linkedin: e.target.value }))}
-                      />
-                      <label>GitHub URL</label>
-                      <input
-                        value={data.github}
-                        onChange={(e) => setData((d) => ({ ...d, github: e.target.value }))}
-                      />
-                      <label>Portfolio URL</label>
-                      <input
-                        value={data.website}
-                        onChange={(e) => setData((d) => ({ ...d, website: e.target.value }))}
-                      />
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Summary</summary>
-                    <div className="studio-acc-body">
-                      <textarea
-                        rows={5}
-                        value={data.summary}
-                        onChange={(e) => setData((d) => ({ ...d, summary: e.target.value }))}
-                      />
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Skills ({data.skills.length})</summary>
-                    <div className="studio-acc-body">
-                      {data.skills.map((row) => (
-                        <div key={row.id} className="studio-item-card">
-                          <div className="studio-item-head">
-                            <input
-                              value={row.category}
-                              onChange={(e) =>
-                                setData((d) => ({
-                                  ...d,
-                                  skills: d.skills.map((s) =>
-                                    s.id === row.id ? { ...s, category: e.target.value } : s
-                                  ),
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="mini-chip danger"
-                              onClick={() =>
-                                setData((d) => ({
-                                  ...d,
-                                  skills: d.skills.filter((s) => s.id !== row.id),
-                                }))
-                              }
-                            >
-                              ×
-                            </button>
-                          </div>
-                          <input
-                            value={row.items}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                skills: d.skills.map((s) =>
-                                  s.id === row.id ? { ...s, items: e.target.value } : s
-                                ),
-                              }))
-                            }
-                          />
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        className="mini-chip active"
-                        onClick={() =>
-                          setData((d) => ({
-                            ...d,
-                            skills: [
-                              ...d.skills,
-                              { id: `sk-${Date.now()}`, category: 'New Category', items: 'Skill A, Skill B' },
-                            ],
-                          }))
-                        }
-                      >
-                        + Add Skill Row
-                      </button>
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Experience ({data.experience.length})</summary>
-                    <div className="studio-acc-body">
-                      {data.experience.map((exp) => (
-                        <div key={exp.id} className="studio-item-card">
-                          <div className="studio-item-head">
-                            <input
-                              value={exp.role}
-                              onChange={(e) =>
-                                setData((d) => ({
-                                  ...d,
-                                  experience: d.experience.map((x) =>
-                                    x.id === exp.id ? { ...x, role: e.target.value } : x
-                                  ),
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="mini-chip danger"
-                              onClick={() =>
-                                setData((d) => ({
-                                  ...d,
-                                  experience: d.experience.filter((x) => x.id !== exp.id),
-                                }))
-                              }
-                            >
-                              ×
-                            </button>
-                          </div>
-                          <input
-                            value={exp.organization}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                experience: d.experience.map((x) =>
-                                  x.id === exp.id ? { ...x, organization: e.target.value } : x
-                                ),
-                              }))
-                            }
-                          />
-                          <input
-                            value={exp.dates}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                experience: d.experience.map((x) =>
-                                  x.id === exp.id ? { ...x, dates: e.target.value } : x
-                                ),
-                              }))
-                            }
-                          />
-                          <textarea
-                            rows={4}
-                            value={exp.bullets.join('\n')}
-                            onChange={(e) =>
-                              updateBulletText('experience', exp.id, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        className="mini-chip active"
-                        onClick={() =>
-                          setData((d) => ({
-                            ...d,
-                            experience: [
-                              ...d.experience,
-                              {
-                                id: `exp-${Date.now()}`,
-                                role: 'New Role',
-                                organization: 'Organization',
-                                dates: '2026 – Present',
-                                bullets: ['Achievement bullet here.'],
-                              },
-                            ],
-                          }))
-                        }
-                      >
-                        + Add Experience
-                      </button>
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Projects ({data.projects.length})</summary>
-                    <div className="studio-acc-body">
-                      {data.projects.map((proj) => (
-                        <div key={proj.id} className="studio-item-card">
-                          <div className="studio-item-head">
-                            <input
-                              value={proj.name}
-                              onChange={(e) =>
-                                setData((d) => ({
-                                  ...d,
-                                  projects: d.projects.map((p) =>
-                                    p.id === proj.id ? { ...p, name: e.target.value } : p
-                                  ),
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="mini-chip danger"
-                              onClick={() =>
-                                setData((d) => ({
-                                  ...d,
-                                  projects: d.projects.filter((p) => p.id !== proj.id),
-                                }))
-                              }
-                            >
-                              ×
-                            </button>
-                          </div>
-                          <input
-                            value={proj.tech}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                projects: d.projects.map((p) =>
-                                  p.id === proj.id ? { ...p, tech: e.target.value } : p
-                                ),
-                              }))
-                            }
-                          />
-                          <input
-                            value={proj.link || ''}
-                            placeholder="Live URL (optional)"
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                projects: d.projects.map((p) =>
-                                  p.id === proj.id ? { ...p, link: e.target.value } : p
-                                ),
-                              }))
-                            }
-                          />
-                          <textarea
-                            rows={3}
-                            value={proj.bullets.join('\n')}
-                            onChange={(e) =>
-                              updateBulletText('projects', proj.id, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        className="mini-chip active"
-                        onClick={() =>
-                          setData((d) => ({
-                            ...d,
-                            projects: [
-                              ...d.projects,
-                              {
-                                id: `proj-${Date.now()}`,
-                                name: 'New Project',
-                                tech: 'Python · React',
-                                bullets: ['Built and deployed...'],
-                              },
-                            ],
-                          }))
-                        }
-                      >
-                        + Add Project
-                      </button>
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Education ({data.education.length})</summary>
-                    <div className="studio-acc-body">
-                      {data.education.map((edu) => (
-                        <div key={edu.id} className="studio-item-card">
-                          <div className="studio-item-head">
-                            <input
-                              value={edu.degree}
-                              onChange={(e) =>
-                                setData((d) => ({
-                                  ...d,
-                                  education: d.education.map((x) =>
-                                    x.id === edu.id ? { ...x, degree: e.target.value } : x
-                                  ),
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="mini-chip danger"
-                              onClick={() =>
-                                setData((d) => ({
-                                  ...d,
-                                  education: d.education.filter((x) => x.id !== edu.id),
-                                }))
-                              }
-                            >
-                              ×
-                            </button>
-                          </div>
-                          <input
-                            value={edu.institution}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                education: d.education.map((x) =>
-                                  x.id === edu.id ? { ...x, institution: e.target.value } : x
-                                ),
-                              }))
-                            }
-                          />
-                          <input
-                            value={edu.dates}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                education: d.education.map((x) =>
-                                  x.id === edu.id ? { ...x, dates: e.target.value } : x
-                                ),
-                              }))
-                            }
-                          />
-                          <input
-                            value={edu.details}
-                            onChange={(e) =>
-                              setData((d) => ({
-                                ...d,
-                                education: d.education.map((x) =>
-                                  x.id === edu.id ? { ...x, details: e.target.value } : x
-                                ),
-                              }))
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Certifications ({data.certifications.length})</summary>
-                    <div className="studio-acc-body">
-                      <textarea
-                        rows={6}
-                        value={data.certifications.join('\n')}
-                        onChange={(e) =>
-                          setData((d) => ({
-                            ...d,
-                            certifications: e.target.value.split('\n'),
-                          }))
-                        }
-                      />
-                    </div>
-                  </details>
-
-                  <details className="studio-accordion">
-                    <summary>Leadership ({data.leadership.length})</summary>
-                    <div className="studio-acc-body">
-                      <textarea
-                        rows={4}
-                        value={data.leadership.join('\n')}
-                        onChange={(e) =>
-                          setData((d) => ({
-                            ...d,
-                            leadership: e.target.value.split('\n'),
-                          }))
-                        }
-                      />
-                    </div>
-                  </details>
-                </div>
-              )}
-
-              {activeTab === 'publish' && (
-                <div className="studio-stack">
-                  <div className="studio-item-card">
-                    <strong style={{ fontSize: '0.88rem', color: 'var(--accent)' }}>
-                      Publish to Live Website
-                    </strong>
-                    {remoteMode && publishConfigured ? (
-                      <>
-                        <p style={{ fontSize: '0.78rem', margin: '6px 0 10px' }}>
-                          Commits your updated <code>src/resumeDefaults.ts</code> directly to GitHub so Vercel automatically redeploys for all viewers.
-                        </p>
-                        <button
-                          type="button"
-                          className="mini-chip active"
-                          disabled={publishing}
-                          onClick={handlePublishLive}
-                        >
-                          {publishing ? 'Publishing to GitHub...' : 'Publish Live Now ↑'}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <ol className="journey-list" style={{ marginTop: '8px', fontSize: '0.8rem' }}>
-                          <li>Click <b>Export resumeDefaults.ts</b> below.</li>
-                          <li>Replace <code>src/resumeDefaults.ts</code> in this repo (or add <code>GITHUB_TOKEN</code> in Vercel for 1-click publishing from phone/PC).</li>
-                          <li>Commit &amp; push — Vercel updates your live resume automatically.</li>
-                        </ol>
-                        <button
-                          type="button"
-                          className="mini-chip active"
-                          style={{ marginTop: '8px' }}
-                          onClick={handleDownloadTsSource}
-                        >
-                          Export resumeDefaults.ts ↓
-                        </button>
-                      </>
-                    )}
                   </div>
+                ))}
+              </div>
+            </div>
 
-                  <div className="studio-item-card">
-                    <strong style={{ fontSize: '0.84rem' }}>Upload Custom PDF (Optional)</strong>
-                    <p style={{ fontSize: '0.76rem', margin: '4px 0 8px' }}>
-                      Replaces the live rendered sheet with a pre-made PDF (max 2.5 MB).
-                    </p>
-                    <input
-                      ref={uploadPdfRef}
-                      type="file"
-                      accept="application/pdf"
-                      hidden
-                      onChange={handleUploadPdf}
+            <div className="cms-card">
+              <div className="cms-card-head">
+                <h3 style={{ margin: 0 }}>Leadership &amp; Activities</h3>
+                <button
+                  type="button"
+                  className="mini-chip active"
+                  onClick={() =>
+                    setCms((p) => ({
+                      ...p,
+                      leadership: [
+                        ...p.leadership,
+                        { role: 'New Role', organization: 'Org', description: 'Details', tag: 'Tag' },
+                      ],
+                    }))
+                  }
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="cms-fields">
+                {cms.leadership.map((item, idx) => (
+                  <div key={`${idx}`} className="studio-item-card">
+                    <div className="studio-item-head">
+                      <input
+                        value={item.role}
+                        onChange={(e) => updateLeadership(idx, { role: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        className="mini-chip danger"
+                        onClick={() =>
+                          setCms((p) => ({
+                            ...p,
+                            leadership: p.leadership.filter((_, i) => i !== idx),
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <div className="studio-row-2">
+                      <input
+                        value={item.organization}
+                        placeholder="Organization"
+                        onChange={(e) => updateLeadership(idx, { organization: e.target.value })}
+                      />
+                      <input
+                        value={item.tag}
+                        placeholder="Badge Tag"
+                        onChange={(e) => updateLeadership(idx, { tag: e.target.value })}
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={item.description}
+                      onChange={(e) => updateLeadership(idx, { description: e.target.value })}
                     />
-                    <div className="template-grid">
-                      <button
-                        type="button"
-                        className="mini-chip active"
-                        onClick={() => uploadPdfRef.current?.click()}
-                      >
-                        Upload PDF
-                      </button>
-                      {data.customPdfDataUrl && (
-                        <button
-                          type="button"
-                          className="mini-chip danger"
-                          onClick={() =>
-                            setData((d) => ({
-                              ...d,
-                              customPdfDataUrl: undefined,
-                              customPdfName: undefined,
-                            }))
-                          }
-                        >
-                          Remove PDF
-                        </button>
-                      )}
-                    </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
-                  <div className="studio-item-card">
-                    <strong style={{ fontSize: '0.84rem' }}>JSON Backup</strong>
-                    <input
-                      ref={importJsonRef}
-                      type="file"
-                      accept="application/json"
-                      hidden
-                      onChange={handleImportJson}
-                    />
-                    <div className="template-grid" style={{ marginTop: '6px' }}>
-                      <button type="button" className="mini-chip" onClick={handleExportJson}>
-                        Export JSON
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-chip"
-                        onClick={() => importJsonRef.current?.click()}
-                      >
-                        Import JSON
-                      </button>
-                    </div>
-                  </div>
-
-                  <button type="button" className="mini-chip danger" onClick={handleReset}>
-                    Reset Local Draft
+        {/* =============== TAB 6: WORD-LIKE RESUME STUDIO =============== */}
+        {mainTab === 'resume' && (
+          <>
+            <div className="resume-toolbar no-print">
+              <div className="resume-toolbar-left">
+                <button className="btn btn-primary" type="button" onClick={() => window.print()}>
+                  Print / Save PDF ↓
+                </button>
+                <button className="btn" type="button" onClick={handleDownloadWord}>
+                  Word (.doc) ↓
+                </button>
+                <button className="btn" type="button" onClick={handleCopyText}>
+                  Copy Text
+                </button>
+                <button className="btn" type="button" onClick={syncResumeFromSite}>
+                  Sync from Site Data
+                </button>
+              </div>
+              {!cms.resumeData.customPdfDataUrl && (
+                <div className="zoom-controls">
+                  <button
+                    type="button"
+                    className="icon-btn zoom-btn"
+                    onClick={() => setZoom((z) => Math.max(60, z - 10))}
+                  >
+                    −
+                  </button>
+                  <span className="zoom-label">{zoom}%</span>
+                  <button
+                    type="button"
+                    className="icon-btn zoom-btn"
+                    onClick={() => setZoom((z) => Math.min(125, z + 10))}
+                  >
+                    +
                   </button>
                 </div>
               )}
             </div>
-          </aside>
 
-          <div
-            className={`resume-preview-stage ${mobilePane === 'editor' ? 'hide-mobile' : ''}`}
-          >
-            {data.customPdfDataUrl ? (
-              <div className="pdf-embed-wrap">
-                <iframe
-                  title={`${data.fullName} Resume PDF`}
-                  src={data.customPdfDataUrl}
-                  className="pdf-embed-frame"
-                />
-              </div>
-            ) : (
-              <div
-                className="resume-zoom-wrap"
-                style={{
-                  transform: `scale(${zoom / 100})`,
-                  transformOrigin: 'top center',
-                }}
+            <div className="filters mobile-pane-toggle no-print">
+              <button
+                type="button"
+                className="filter"
+                aria-pressed={mobilePane === 'editor'}
+                onClick={() => setMobilePane('editor')}
               >
-                <ResumePaper data={data} style={style} />
+                Editor
+              </button>
+              <button
+                type="button"
+                className="filter"
+                aria-pressed={mobilePane === 'preview'}
+                onClick={() => setMobilePane('preview')}
+              >
+                Preview
+              </button>
+            </div>
+
+            <div className="resume-workspace is-editing">
+              <aside className={`resume-studio no-print ${mobilePane === 'preview' ? 'hide-mobile' : ''}`}>
+                <div className="studio-tabs">
+                  {(
+                    [
+                      ['style', 'Style'],
+                      ['sections', 'Layout'],
+                      ['content', 'Text'],
+                      ['pdf', 'PDF'],
+                    ] as [ResumeTab, string][]
+                  ).map(([k, l]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`studio-tab ${resumeTab === k ? 'active' : ''}`}
+                      onClick={() => setResumeTab(k)}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="studio-body">
+                  {resumeTab === 'style' && (
+                    <div className="studio-stack">
+                      <div className="studio-field">
+                        <label>Template</label>
+                        <div className="template-grid">
+                          {(
+                            [
+                              ['classic', 'Classic'],
+                              ['modern', 'Modern'],
+                              ['sidebar', 'Split Sidebar'],
+                              ['tech', 'Tech Mono'],
+                            ] as [ResumeTemplate, string][]
+                          ).map(([tpl, label]) => (
+                            <button
+                              key={tpl}
+                              type="button"
+                              className={`mini-chip ${cms.resumeStyle.template === tpl ? 'active' : ''}`}
+                              onClick={() =>
+                                setCms((p) => ({
+                                  ...p,
+                                  resumeStyle: { ...p.resumeStyle, template: tpl },
+                                }))
+                              }
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="studio-field">
+                        <label>Font Family</label>
+                        <select
+                          value={cms.resumeStyle.font}
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              resumeStyle: { ...p.resumeStyle, font: e.target.value as ResumeFont },
+                            }))
+                          }
+                        >
+                          <option value="serif">Georgia / Serif</option>
+                          <option value="sans">Inter / Sans</option>
+                          <option value="system">Calibri / System</option>
+                          <option value="mono">JetBrains Mono</option>
+                        </select>
+                      </div>
+
+                      <div className="studio-field">
+                        <label>Heading Style</label>
+                        <select
+                          value={cms.resumeStyle.headingStyle}
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              resumeStyle: {
+                                ...p.resumeStyle,
+                                headingStyle: e.target.value as ResumeHeadingStyle,
+                              },
+                            }))
+                          }
+                        >
+                          <option value="rule">Uppercase + Rule</option>
+                          <option value="accent">Left Accent Bar</option>
+                          <option value="pill">Highlight Strip</option>
+                          <option value="clean">Minimal Bold</option>
+                        </select>
+                      </div>
+
+                      <div className="studio-field">
+                        <label>Accent Color</label>
+                        <div className="color-swatches">
+                          {ACCENT_PRESETS.map((pr) => (
+                            <button
+                              key={pr.value}
+                              type="button"
+                              className={`swatch ${cms.resumeStyle.accentColor === pr.value ? 'active' : ''}`}
+                              style={{ background: pr.value }}
+                              onClick={() =>
+                                setCms((p) => ({
+                                  ...p,
+                                  resumeStyle: { ...p.resumeStyle, accentColor: pr.value },
+                                }))
+                              }
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={cms.resumeStyle.accentColor}
+                            className="swatch-picker"
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeStyle: { ...p.resumeStyle, accentColor: e.target.value },
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="studio-row-2">
+                        <div className="studio-field">
+                          <label>Size ({cms.resumeStyle.fontSizePt}pt)</label>
+                          <input
+                            type="range"
+                            min={8.5}
+                            max={12}
+                            step={0.25}
+                            value={cms.resumeStyle.fontSizePt}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeStyle: { ...p.resumeStyle, fontSizePt: Number(e.target.value) },
+                              }))
+                            }
+                          />
+                        </div>
+                        <div className="studio-field">
+                          <label>Line ({cms.resumeStyle.lineHeight})</label>
+                          <input
+                            type="range"
+                            min={1.2}
+                            max={1.7}
+                            step={0.04}
+                            value={cms.resumeStyle.lineHeight}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeStyle: { ...p.resumeStyle, lineHeight: Number(e.target.value) },
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="studio-row-2">
+                        <div className="studio-field">
+                          <label>Margin ({cms.resumeStyle.marginMm}mm)</label>
+                          <input
+                            type="range"
+                            min={8}
+                            max={24}
+                            step={1}
+                            value={cms.resumeStyle.marginMm}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeStyle: { ...p.resumeStyle, marginMm: Number(e.target.value) },
+                              }))
+                            }
+                          />
+                        </div>
+                        <div className="studio-field">
+                          <label>Gap ({cms.resumeStyle.sectionGapPx}px)</label>
+                          <input
+                            type="range"
+                            min={8}
+                            max={26}
+                            step={1}
+                            value={cms.resumeStyle.sectionGapPx}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeStyle: { ...p.resumeStyle, sectionGapPx: Number(e.target.value) },
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="template-grid">
+                        <button
+                          type="button"
+                          className={`mini-chip ${cms.resumeStyle.paperSize === 'a4' ? 'active' : ''}`}
+                          onClick={() =>
+                            setCms((p) => ({
+                              ...p,
+                              resumeStyle: { ...p.resumeStyle, paperSize: 'a4' },
+                            }))
+                          }
+                        >
+                          A4 Paper
+                        </button>
+                        <button
+                          type="button"
+                          className={`mini-chip ${cms.resumeStyle.paperSize === 'letter' ? 'active' : ''}`}
+                          onClick={() =>
+                            setCms((p) => ({
+                              ...p,
+                              resumeStyle: { ...p.resumeStyle, paperSize: 'letter' },
+                            }))
+                          }
+                        >
+                          US Letter
+                        </button>
+                      </div>
+
+                      <label className="studio-check">
+                        <input
+                          type="checkbox"
+                          checked={cms.resumeStyle.uppercaseName}
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              resumeStyle: { ...p.resumeStyle, uppercaseName: e.target.checked },
+                            }))
+                          }
+                        />
+                        <span>Uppercase Name</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {resumeTab === 'sections' && (
+                    <div className="studio-stack">
+                      {cms.resumeStyle.sectionOrder.map((id, idx) => {
+                        const hidden = cms.resumeStyle.hiddenSections.includes(id);
+                        return (
+                          <div key={id} className={`section-order-row ${hidden ? 'is-hidden' : ''}`}>
+                            <label className="studio-check" style={{ margin: 0, flex: 1 }}>
+                              <input
+                                type="checkbox"
+                                checked={!hidden}
+                                onChange={() =>
+                                  setCms((p) => ({
+                                    ...p,
+                                    resumeStyle: {
+                                      ...p.resumeStyle,
+                                      hiddenSections: hidden
+                                        ? p.resumeStyle.hiddenSections.filter((s) => s !== id)
+                                        : [...p.resumeStyle.hiddenSections, id],
+                                    },
+                                  }))
+                                }
+                              />
+                              <span>{SECTION_LABELS[id as ResumeSectionId]}</span>
+                            </label>
+                            <div className="order-btns">
+                              <button
+                                type="button"
+                                className="mini-chip"
+                                disabled={idx === 0}
+                                onClick={() =>
+                                  setCms((p) => ({
+                                    ...p,
+                                    resumeStyle: {
+                                      ...p.resumeStyle,
+                                      sectionOrder: moveItem(p.resumeStyle.sectionOrder, idx, -1),
+                                    },
+                                  }))
+                                }
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                className="mini-chip"
+                                disabled={idx === cms.resumeStyle.sectionOrder.length - 1}
+                                onClick={() =>
+                                  setCms((p) => ({
+                                    ...p,
+                                    resumeStyle: {
+                                      ...p.resumeStyle,
+                                      sectionOrder: moveItem(p.resumeStyle.sectionOrder, idx, 1),
+                                    },
+                                  }))
+                                }
+                              >
+                                ↓
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {resumeTab === 'content' && (
+                    <div className="studio-stack">
+                      <p style={{ fontSize: '0.78rem', margin: 0 }}>
+                        Tip: edit your site tabs first, then click <strong>Sync from Site Data</strong> — or tweak resume-only wording below.
+                      </p>
+                      <details open className="studio-accordion">
+                        <summary>Resume Header &amp; Summary</summary>
+                        <div className="studio-acc-body">
+                          <label>Name</label>
+                          <input
+                            value={cms.resumeData.fullName}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeData: { ...p.resumeData, fullName: e.target.value },
+                              }))
+                            }
+                          />
+                          <label>Headline</label>
+                          <input
+                            value={cms.resumeData.title}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeData: { ...p.resumeData, title: e.target.value },
+                              }))
+                            }
+                          />
+                          <label>Summary</label>
+                          <textarea
+                            rows={5}
+                            value={cms.resumeData.summary}
+                            onChange={(e) =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeData: { ...p.resumeData, summary: e.target.value },
+                              }))
+                            }
+                          />
+                        </div>
+                      </details>
+                      <button type="button" className="mini-chip active" onClick={syncResumeFromSite}>
+                        Sync All Sections from Website Data
+                      </button>
+                    </div>
+                  )}
+
+                  {resumeTab === 'pdf' && (
+                    <div className="studio-stack">
+                      <p style={{ fontSize: '0.8rem', margin: 0 }}>
+                        Upload a custom PDF to replace the live Word resume (max 2.5 MB).
+                      </p>
+                      <input ref={pdfRef} type="file" accept="application/pdf" hidden onChange={handleUploadPdf} />
+                      <div className="template-grid">
+                        <button type="button" className="mini-chip active" onClick={() => pdfRef.current?.click()}>
+                          Upload PDF
+                        </button>
+                        {cms.resumeData.customPdfDataUrl && (
+                          <button
+                            type="button"
+                            className="mini-chip danger"
+                            onClick={() =>
+                              setCms((p) => ({
+                                ...p,
+                                resumeData: {
+                                  ...p.resumeData,
+                                  customPdfDataUrl: undefined,
+                                  customPdfName: undefined,
+                                },
+                              }))
+                            }
+                          >
+                            Remove PDF
+                          </button>
+                        )}
+                      </div>
+                      <button type="button" className="mini-chip danger" onClick={handleReset}>
+                        Reset Entire Draft
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </aside>
+
+              <div className={`resume-preview-stage ${mobilePane === 'editor' ? 'hide-mobile' : ''}`}>
+                {cms.resumeData.customPdfDataUrl ? (
+                  <div className="pdf-embed-wrap">
+                    <iframe
+                      title={`${cms.resumeData.fullName} Resume PDF`}
+                      src={cms.resumeData.customPdfDataUrl}
+                      className="pdf-embed-frame"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="resume-zoom-wrap"
+                    style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
+                  >
+                    <ResumePaper data={cms.resumeData} style={cms.resumeStyle} />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
+          </>
+        )}
+
+        <div className="cms-bottom-bar no-print">
+          <button type="button" className="mini-chip danger" onClick={handleReset}>
+            Reset All Local Drafts
+          </button>
+          <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+            {remoteMode && publishConfigured
+              ? 'Ready to commit straight to GitHub & redeploy Vercel.'
+              : 'Add GITHUB_TOKEN in Vercel for 1-click Publish, or export siteContent.json.'}
+          </span>
         </div>
       </section>
     </div>

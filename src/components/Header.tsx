@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { greeting } from '../portfolio';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 
 interface HeaderProps {
@@ -53,7 +54,8 @@ export const Header: React.FC<HeaderProps> = ({ activePage, onNavigate }) => {
             onClick={(e) => handleLinkClick(e, 'home')}
           >
             <span className="logo-cube" aria-hidden="true">3D</span>
-            rdj<span className="dot-accent">.</span>
+            {greeting.logo_name.replace(/\.$/, '')}
+            <span className="dot-accent">.</span>
           </a>
 
           <div className={`nav-links ${menuOpen ? 'open' : ''}`} id="nav-links">
