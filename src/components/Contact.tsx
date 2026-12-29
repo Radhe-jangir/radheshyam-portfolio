@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { contactConfig, socialMediaLinks } from '../portfolio';
+import { Tilt3DCard } from './Tilt3DCard';
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -12,7 +13,7 @@ export const Contact: React.FC = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      // ignore
+      setStatusMessage(`Email: ${contactConfig.email}`);
     }
   };
 
@@ -30,138 +31,147 @@ export const Contact: React.FC = () => {
     const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
     const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
 
-    setStatusMessage('Opening your email client with draft prepared...');
+    setStatusMessage('Opening your email app with draft prepared...');
     window.location.href = `mailto:${contactConfig.email}?subject=${subject}&body=${body}`;
   };
 
   return (
-    <section className="section container" id="contact" aria-labelledby="contact-title">
-      <div className="contact-wrap">
-        <div>
-          <span className="eyebrow">04 / Get in touch</span>
-          <h2 id="contact-title">
-            Let’s build<br />
-            something <span className="accent">great.</span>
-          </h2>
-          <p>
-            Have an AI/ML opportunity, research collaboration, or interesting engineering project? I’d love to connect.
-          </p>
-
-          <a className="contact-email" id="contact-email" href={`mailto:${contactConfig.email}`}>
-            {contactConfig.email}
-          </a>
-
-          <div style={{ marginTop: '16px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="tag"
-              style={{
-                background: 'var(--surface-hover)',
-                color: copied ? 'var(--accent)' : 'var(--text)',
-                cursor: 'pointer',
-                border: '1px solid var(--border)',
-                padding: '6px 12px',
-                fontSize: '0.8rem',
-              }}
-            >
-              {copied ? '✓ Copied to clipboard!' : 'Copy email address'}
-            </button>
-            <a
-              href={socialMediaLinks.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tag"
-              style={{
-                background: 'var(--surface-hover)',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '6px 12px',
-                fontSize: '0.8rem',
-              }}
-            >
-              GitHub ↗
-            </a>
-            <a
-              href={socialMediaLinks.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tag"
-              style={{
-                background: 'var(--surface-hover)',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '6px 12px',
-                fontSize: '0.8rem',
-              }}
-            >
-              LinkedIn ↗
-            </a>
+    <div className="page-view">
+      <section className="page-section container" aria-labelledby="contact-title">
+        <div className="page-header">
+          <div>
+            <span className="eyebrow">Contact Page · Let’s Connect</span>
+            <h1 id="contact-title" style={{ fontSize: 'clamp(2.2rem, 4.6vw, 3.6rem)', marginBottom: 0 }}>
+              Let’s build something <span className="accent-gradient">great.</span>
+            </h1>
           </div>
-
-          <p className="form-note" style={{ marginTop: '28px' }}>
-            Location: {contactConfig.location}
-          </p>
-          <p className="form-note">
-            This form opens your email app directly. No personal data is stored on a server.
-          </p>
+          <p>{contactConfig.subtitle}</p>
         </div>
 
-        <form id="contact-form" onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="name">Your name</label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Alex Morgan"
-              required
-              maxLength={100}
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            />
-          </div>
+        <Tilt3DCard className="contact-wrap" maxTilt={3.5} glare={true}>
+          <div className="depth-1">
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '10px' }}>Direct Contact</h2>
+            <p style={{ marginBottom: '12px' }}>{contactConfig.ctaSubtext}</p>
 
-          <div className="field">
-            <label htmlFor="email">Your email</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="alex@example.com"
-              required
-              maxLength={254}
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            />
-          </div>
+            <div className="contact-links-list">
+              <div className="contact-item">
+                <div>
+                  <small>Email</small>
+                  <div>
+                    <a href={`mailto:${contactConfig.email}`}>{contactConfig.email}</a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="tag"
+                  style={{
+                    cursor: 'pointer',
+                    color: copied ? 'var(--accent)' : 'var(--text)',
+                  }}
+                >
+                  {copied ? 'Copied ✓' : 'Copy'}
+                </button>
+              </div>
 
-          <div className="field">
-            <label htmlFor="message">Your message</label>
-            <textarea
-              id="message"
-              name="message"
-              placeholder="Tell me a little about your role, project, or idea..."
-              required
-              maxLength={1500}
-              value={formData.message}
-              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-            ></textarea>
-          </div>
+              <a className="contact-item" href={contactConfig.phoneHref}>
+                <div>
+                  <small>Phone</small>
+                  <div>{contactConfig.phone}</div>
+                </div>
+                <span aria-hidden="true">↗</span>
+              </a>
 
-          <button className="btn btn-primary" type="submit">
-            Open email draft <span aria-hidden="true">↗</span>
-          </button>
+              <div className="contact-item">
+                <div>
+                  <small>Location</small>
+                  <div>{contactConfig.location}</div>
+                </div>
+              </div>
 
-          {statusMessage && (
-            <p id="form-status" className="form-status" role="status" style={{ color: 'var(--accent)' }}>
-              {statusMessage}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
+                <a
+                  className="btn"
+                  href={socialMediaLinks.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ flex: 1, minWidth: '130px' }}
+                >
+                  GitHub ↗
+                </a>
+                <a
+                  className="btn"
+                  href={socialMediaLinks.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ flex: 1, minWidth: '130px' }}
+                >
+                  LinkedIn ↗
+                </a>
+              </div>
+            </div>
+
+            <p className="form-note">
+              This form opens your email app directly. No personal data is stored on a server.
             </p>
-          )}
-        </form>
-      </div>
-    </section>
+          </div>
+
+          <form id="contact-form" className="depth-1" onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="name">Your name</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Your name"
+                required
+                maxLength={100}
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="email">Your email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@domain.com"
+                required
+                maxLength={254}
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="message">Your message</label>
+              <textarea
+                id="message"
+                name="message"
+                placeholder="Tell me about the role, collaboration, or project idea..."
+                required
+                maxLength={1500}
+                value={formData.message}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              ></textarea>
+            </div>
+
+            <button className="btn btn-primary" type="submit">
+              Open email draft <span aria-hidden="true">↗</span>
+            </button>
+
+            {statusMessage && (
+              <p id="form-status" className="form-status" role="status" style={{ color: 'var(--accent)' }}>
+                {statusMessage}
+              </p>
+            )}
+          </form>
+        </Tilt3DCard>
+      </section>
+    </div>
   );
 };

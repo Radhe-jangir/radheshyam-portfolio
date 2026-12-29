@@ -1,16 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { ROUTE_PATHS, type PageRoute } from '../routes';
 
 interface HeaderProps {
-  activeSection: string;
+  activePage: PageRoute;
+  onNavigate: (page: PageRoute) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
+const NAV_ITEMS: { label: string; page: PageRoute }[] = [
+  { label: 'Home', page: 'home' },
+  { label: 'Projects', page: 'projects' },
+  { label: 'Experience', page: 'experience' },
+  { label: 'Certifications', page: 'certifications' },
+  { label: 'Resume', page: 'resume' },
+  { label: 'About', page: 'about' },
+  { label: 'Contact', page: 'contact' },
+];
+
+export const Header: React.FC<HeaderProps> = ({ activePage, onNavigate }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 
-  // Close menu on Escape or click outside
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && menuOpen) {
@@ -21,13 +32,11 @@ export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
 
-  const navLinks = [
-    { label: 'Work', href: '#work', id: 'work' },
-    { label: 'About', href: '#about', id: 'about' },
-    { label: 'Skills', href: '#skills', id: 'skills' },
-    { label: 'Experience', href: '#experience', id: 'experience' },
-    { label: 'Contact', href: '#contact', id: 'contact' },
-  ];
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, page: PageRoute) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    onNavigate(page);
+  };
 
   return (
     <>
@@ -37,19 +46,26 @@ export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
 
       <header>
         <nav className="navbar container" aria-label="Main navigation">
-          <a className="logo" href="#home" aria-label="RDJ home">
-            rdj<span>.</span>
+          <a
+            className="logo"
+            href={ROUTE_PATHS.home}
+            aria-label="Radheshyam Suthar home"
+            onClick={(e) => handleLinkClick(e, 'home')}
+          >
+            <span className="logo-cube" aria-hidden="true">3D</span>
+            rdj<span className="dot-accent">.</span>
           </a>
 
           <div className={`nav-links ${menuOpen ? 'open' : ''}`} id="nav-links">
-            {navLinks.map((link) => (
+            {NAV_ITEMS.map((item) => (
               <a
-                key={link.id}
-                href={link.href}
-                className={activeSection === link.id ? 'active' : ''}
-                onClick={() => setMenuOpen(false)}
+                key={item.page}
+                href={ROUTE_PATHS[item.page]}
+                className={activePage === item.page ? 'active' : ''}
+                aria-current={activePage === item.page ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, item.page)}
               >
-                {link.label}
+                {item.label}
               </a>
             ))}
           </div>
@@ -60,6 +76,7 @@ export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
           >
             {isDark ? '☀' : '☾'}
           </button>

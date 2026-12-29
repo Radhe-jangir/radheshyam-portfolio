@@ -1,128 +1,135 @@
-import React, { useState } from 'react';
-import { experiences, degrees, certifications } from '../portfolio';
+import React from 'react';
+import { experiences, degrees } from '../portfolio';
+import { ROUTE_PATHS, type PageRoute } from '../routes';
+import { Tilt3DCard } from './Tilt3DCard';
 
-export const Experience: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'work' | 'education' | 'certifications'>('work');
+interface ExperienceProps {
+  onNavigate: (page: PageRoute) => void;
+}
 
+export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
   return (
-    <section className="section container" id="experience" aria-labelledby="exp-title">
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">03 / Experience &amp; Journey</span>
-          <h2 id="exp-title">Where I’ve contributed.</h2>
+    <div className="page-view">
+      <section className="page-section container" aria-labelledby="exp-title">
+        <div className="page-header">
+          <div>
+            <span className="eyebrow">Experience Page · Internships &amp; Startup</span>
+            <h1 id="exp-title" style={{ fontSize: 'clamp(2.2rem, 4.6vw, 3.6rem)', marginBottom: 0 }}>
+              Where I’ve <span className="accent-gradient">contributed.</span>
+            </h1>
+          </div>
+          <p>
+            Hands-on roles spanning data analytics, AI-driven sustainability, startup leadership, and production Python engineering.
+          </p>
         </div>
-        <p>
-          Applied experience across startups, sustainability programs, university research, and professional certifications.
-        </p>
-      </div>
 
-      {/* Filter Tabs */}
-      <div className="filters" role="group" aria-label="Experience tabs">
-        <button
-          className="filter"
-          type="button"
-          aria-pressed={activeTab === 'work'}
-          onClick={() => setActiveTab('work')}
-        >
-          Work &amp; Internships
-        </button>
-        <button
-          className="filter"
-          type="button"
-          aria-pressed={activeTab === 'education'}
-          onClick={() => setActiveTab('education')}
-        >
-          Education
-        </button>
-        <button
-          className="filter"
-          type="button"
-          aria-pressed={activeTab === 'certifications'}
-          onClick={() => setActiveTab('certifications')}
-        >
-          Certifications
-        </button>
-      </div>
-
-      {/* Content Panels */}
-      {activeTab === 'work' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '22px' }}>
+        {/* Work & Internships Grid */}
+        <div className="journey-grid">
           {experiences.sections[0].experiences.map((exp) => (
-            <article key={exp.title + exp.company} className="project" style={{ padding: '28px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
-                <span className="eyebrow" style={{ marginBottom: 0 }}>{exp.duration}</span>
-                <span className="tag" style={{ background: 'var(--surface-hover)', color: 'var(--muted)' }}>{exp.location}</span>
+            <Tilt3DCard
+              key={exp.title + exp.company}
+              as="article"
+              className="journey-card"
+              maxTilt={7}
+            >
+              <div
+                className="journey-accent-bar depth-1"
+                style={{ background: exp.color }}
+                aria-hidden="true"
+              />
+              <div className="journey-head depth-1">
+                <span className="eyebrow" style={{ marginBottom: 0 }}>
+                  {exp.duration}
+                </span>
+                <span className="tag">{exp.location}</span>
               </div>
-              <h3 style={{ marginBottom: '6px' }}>{exp.title}</h3>
-              <strong style={{ display: 'block', color: 'var(--accent)', fontSize: '0.95rem', marginBottom: '12px' }}>
-                {exp.company}
-              </strong>
-              <p style={{ fontSize: '0.92rem', marginBottom: '16px' }}>{exp.description}</p>
+
+              <h3 className="depth-1" style={{ marginBottom: '4px' }}>
+                {exp.title}
+              </h3>
+              <strong className="journey-company depth-1">{exp.company}</strong>
+
+              <p className="depth-1" style={{ fontSize: '0.91rem', marginBottom: '14px' }}>
+                {exp.description}
+              </p>
+
               {exp.responsibilities && (
-                <ul style={{ paddingLeft: '18px', margin: 0, color: 'var(--muted)', fontSize: '0.88rem', lineHeight: '1.6' }}>
+                <ul className="journey-list depth-1">
                   {exp.responsibilities.map((resp, i) => (
-                    <li key={i} style={{ marginBottom: '6px' }}>{resp}</li>
+                    <li key={i}>{resp}</li>
                   ))}
                 </ul>
               )}
-            </article>
+            </Tilt3DCard>
           ))}
         </div>
-      )}
 
-      {activeTab === 'education' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '22px' }}>
-          {degrees.degrees.map((deg) => (
-            <article key={deg.title} className="project" style={{ padding: '28px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
-                <span className="eyebrow" style={{ marginBottom: 0 }}>{deg.duration}</span>
-                {deg.grade && (
-                  <span className="tag" style={{ background: 'var(--surface-hover)', color: 'var(--accent)' }}>
-                    {deg.grade}
+        {/* Education Section */}
+        <div className="section-spacer">
+          <div className="page-header" style={{ marginBottom: '28px' }}>
+            <div>
+              <span className="eyebrow">Academic Background</span>
+              <h2 style={{ marginBottom: 0 }}>Education.</h2>
+            </div>
+            <a
+              className="btn"
+              href={ROUTE_PATHS.certifications}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('certifications');
+              }}
+            >
+              View Certifications Page <span aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          <div className="journey-grid">
+            {degrees.degrees.map((deg) => (
+              <Tilt3DCard
+                key={deg.title}
+                as="article"
+                className="journey-card"
+                maxTilt={7}
+              >
+                <div className="journey-head depth-1">
+                  <span className="eyebrow" style={{ marginBottom: 0 }}>
+                    {deg.duration}
                   </span>
-                )}
-              </div>
-              <h3 style={{ marginBottom: '6px' }}>{deg.title}</h3>
-              <strong style={{ display: 'block', color: 'var(--text)', fontSize: '0.95rem', marginBottom: '12px' }}>
-                {deg.subtitle}
-              </strong>
-              <ul style={{ paddingLeft: '18px', margin: 0, color: 'var(--muted)', fontSize: '0.88rem', lineHeight: '1.6' }}>
-                {deg.descriptions.map((desc, i) => (
-                  <li key={i} style={{ marginBottom: '6px' }}>{desc.replace('⚡ ', '')}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      )}
+                  <span className="tag" style={{ color: 'var(--accent)' }}>
+                    {deg.alt_name}
+                  </span>
+                </div>
 
-      {activeTab === 'certifications' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-          {certifications.certifications.map((cert) => (
-            <article key={cert.title} className="project" style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span className="tag" style={{ background: 'var(--surface-hover)', color: 'var(--accent)' }}>
-                  {cert.alt_name}
-                </span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{cert.date}</span>
-              </div>
-              <h3 style={{ fontSize: '1.15rem', marginBottom: '6px' }}>{cert.title}</h3>
-              <p style={{ fontSize: '0.88rem', marginBottom: '16px' }}>{cert.subtitle}</p>
-              {cert.certificate_link && (
-                <a
-                  href={cert.certificate_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-button"
-                  style={{ fontSize: '0.82rem' }}
+                <h3 className="depth-1" style={{ marginBottom: '6px' }}>
+                  {deg.title}
+                </h3>
+                <strong
+                  className="depth-1"
+                  style={{
+                    display: 'block',
+                    color: 'var(--text)',
+                    fontSize: '0.95rem',
+                    marginBottom: deg.grade ? '6px' : '14px',
+                  }}
                 >
-                  Verify credential <span aria-hidden="true">↗</span>
-                </a>
-              )}
-            </article>
-          ))}
+                  {deg.subtitle}
+                </strong>
+                {deg.grade && (
+                  <div className="project-subtitle depth-1" style={{ marginBottom: '14px' }}>
+                    {deg.grade}
+                  </div>
+                )}
+
+                <ul className="journey-list depth-1">
+                  {deg.descriptions.map((desc, i) => (
+                    <li key={i}>{desc}</li>
+                  ))}
+                </ul>
+              </Tilt3DCard>
+            ))}
+          </div>
         </div>
-      )}
-    </section>
+      </section>
+    </div>
   );
 };

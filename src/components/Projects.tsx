@@ -1,144 +1,95 @@
-import React, { useState } from 'react';
-import { projects } from '../portfolio';
-
-interface ProjectDisplay {
-  id: string;
-  name: string;
-  category: 'ai' | 'nlp' | 'web';
-  artClass: string;
-  miniTitle: string;
-  eyebrow: string;
-  description: string;
-  tags: string[];
-  githubUrl: string;
-  liveDemoUrl?: string;
-}
-
-const PROJECT_LIST: ProjectDisplay[] = [
-  {
-    id: 'predictra-ai',
-    name: 'Predictra AI',
-    category: 'ai',
-    artClass: 'art-one',
-    miniTitle: 'predictra.ai',
-    eyebrow: 'Machine Learning / Analytics',
-    description:
-      'AI-powered business analytics and machine-learning platform supporting CSV/Excel data profiling, automated cleaning, interactive visualization, ML model training, forecasting and AI-generated insights.',
-    tags: ['React', 'FastAPI', 'Python', 'Scikit-learn', 'Pandas', 'OpenRouter'],
-    githubUrl: 'https://github.com/Radhe-jangir/predictra-ai',
-    liveDemoUrl: 'https://predictra-ai.example.com',
-  },
-  {
-    id: 'sentiforge',
-    name: 'SentiForge',
-    category: 'nlp',
-    artClass: 'art-two',
-    miniTitle: 'sentiforge.nlp',
-    eyebrow: 'NLP / Text Analytics',
-    description:
-      'Full-stack NLP platform for multi-label sentiment classification, trend analysis and automated PDF report generation with high accuracy.',
-    tags: ['Python', 'Flask', 'TextBlob', 'Pandas', 'Matplotlib'],
-    githubUrl: 'https://github.com/Radhe-jangir/sentiforge',
-    liveDemoUrl: 'https://sentiforge-demo.example.com',
-  },
-  {
-    id: 'ecotwin-intelligence',
-    name: 'EcoTwin Intelligence',
-    category: 'web',
-    artClass: 'art-three',
-    miniTitle: 'ecotwin.eco',
-    eyebrow: 'Generative AI / Green Tech',
-    description:
-      'Full-stack carbon-footprint tracking platform with AI-generated environmental impact analysis and real-time data visualization.',
-    tags: ['React 19', 'TypeScript', 'Express', 'Google Generative AI'],
-    githubUrl: 'https://github.com/Radhe-jangir/ecotwin-intelligence',
-    liveDemoUrl: 'https://ecotwin-demo.example.com',
-  },
-  {
-    id: 'ai-resume-screening-system',
-    name: 'AI Resume Screening System',
-    category: 'ai',
-    artClass: 'art-four',
-    miniTitle: 'resume.screen',
-    eyebrow: 'Recruitment AI / NLP',
-    description:
-      'Flask-based recruitment platform performing intelligent resume parsing, NLP-based candidate scoring, and automated candidate ranking workflows.',
-    tags: ['Python', 'Flask', 'Scikit-learn', 'NLP', 'Pandas'],
-    githubUrl: 'https://github.com/Radhe-jangir/resume-screening-system',
-  },
-];
+import React, { useState, useEffect, useRef } from 'react';
+import { projects, type ProjectItem } from '../portfolio';
+import { Tilt3DCard } from './Tilt3DCard';
 
 export const Projects: React.FC = () => {
-  const [filter, setFilter] = useState<'all' | 'ai' | 'web' | 'nlp'>('all');
-  const [activeModalProject, setActiveModalProject] = useState<ProjectDisplay | null>(null);
+  const [filter, setFilter] = useState<'all' | 'ai' | 'nlp' | 'web'>('all');
+  const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const filteredProjects = PROJECT_LIST.filter(
+  const filteredProjects = projects.data.filter(
     (p) => filter === 'all' || p.category === filter
   );
 
+  useEffect(() => {
+    if (!activeProject) return;
+    closeBtnRef.current?.focus();
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveProject(null);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = '';
+      triggerRef.current?.focus();
+    };
+  }, [activeProject]);
+
+  const openModal = (project: ProjectItem, e: React.MouseEvent<HTMLButtonElement>) => {
+    triggerRef.current = e.currentTarget;
+    setActiveProject(project);
+  };
+
   return (
-    <>
-      <section className="section container" id="work" aria-labelledby="work-title">
-        <div className="section-heading">
+    <div className="page-view">
+      <section className="page-section container" aria-labelledby="work-title">
+        <div className="page-header">
           <div>
-            <span className="eyebrow">01 / Selected work</span>
-            <h2 id="work-title">Ideas brought to life.</h2>
+            <span className="eyebrow">Projects Page · {projects.data.length} Builds</span>
+            <h1 id="work-title" style={{ fontSize: 'clamp(2.2rem, 4.6vw, 3.6rem)', marginBottom: 0 }}>
+              Ideas brought to <span className="accent-gradient">life.</span>
+            </h1>
           </div>
           <p>
-            Real-world AI/ML applications, data analytics platforms, and full-stack systems built by Radheshyam.
+            End-to-end AI/ML platforms, NLP intelligence engines, and sustainability analytics built with Python, FastAPI, Flask, and React.
           </p>
         </div>
 
-        {/* Category Filters */}
+        {/* 3D Category Filters */}
         <div className="filters" role="group" aria-label="Filter projects">
-          <button
-            className="filter"
-            type="button"
-            data-filter="all"
-            aria-pressed={filter === 'all'}
-            onClick={() => setFilter('all')}
-          >
-            All projects
-          </button>
-          <button
-            className="filter"
-            type="button"
-            data-filter="ai"
-            aria-pressed={filter === 'ai'}
-            onClick={() => setFilter('ai')}
-          >
-            AI / Machine Learning
-          </button>
-          <button
-            className="filter"
-            type="button"
-            data-filter="web"
-            aria-pressed={filter === 'web'}
-            onClick={() => setFilter('web')}
-          >
-            Web apps
-          </button>
-          <button
-            className="filter"
-            type="button"
-            data-filter="nlp"
-            aria-pressed={filter === 'nlp'}
-            onClick={() => setFilter('nlp')}
-          >
-            NLP &amp; Text
-          </button>
+          {[
+            { key: 'all', label: `All projects (${projects.data.length})` },
+            { key: 'ai', label: 'AI / Machine Learning' },
+            { key: 'nlp', label: 'NLP & Sentiment' },
+            { key: 'web', label: 'GenAI & Web Apps' },
+          ].map((btn) => (
+            <button
+              key={btn.key}
+              className="filter"
+              type="button"
+              aria-pressed={filter === btn.key}
+              onClick={() => setFilter(btn.key as 'all' | 'ai' | 'nlp' | 'web')}
+            >
+              {btn.label}
+            </button>
+          ))}
         </div>
 
-        {/* Project Cards Grid */}
+        {/* 3D Project Cards Grid */}
         <div className="projects">
           {filteredProjects.map((project) => (
-            <article
+            <Tilt3DCard
               key={project.id}
+              as="article"
               className="project"
-              data-category={project.category}
+              maxTilt={8}
             >
               <div className={`project-art ${project.artClass}`} aria-hidden="true">
+                <div className="art-grid-overlay" />
+                {project.badge && <span className="art-badge">{project.badge}</span>}
+
                 <div className="mini-window">
+                  <div className="mini-window-bar">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
                   <div className="mini-title">{project.miniTitle}</div>
                   <div className="mini-line"></div>
                   <div className="mini-line short"></div>
@@ -151,29 +102,34 @@ export const Projects: React.FC = () => {
               </div>
 
               <div className="project-body">
-                <span className="eyebrow">{project.eyebrow}</span>
-                <h3>{project.name}</h3>
-                <p>{project.description}</p>
+                <span className="eyebrow depth-1" style={{ marginBottom: '8px' }}>
+                  {project.eyebrow}
+                </span>
+                <h3 className="depth-1">{project.name}</h3>
+                {project.subtitle && (
+                  <div className="project-subtitle depth-1">{project.subtitle}</div>
+                )}
+                <p className="depth-1">{project.description}</p>
 
-                <div className="tags">
-                  {project.tags.map((tag) => (
-                    <span key={tag} className="tag">
-                      {tag}
+                <div className="tags depth-1">
+                  {project.languages.map((lang) => (
+                    <span key={lang.name} className="tag">
+                      {lang.name}
                     </span>
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: 'auto' }}>
+                <div className="project-footer depth-1">
                   <button
                     className="text-button"
                     type="button"
-                    onClick={() => setActiveModalProject(project)}
+                    onClick={(e) => openModal(project, e)}
                     aria-haspopup="dialog"
                   >
                     View details <span aria-hidden="true">↗</span>
                   </button>
 
-                  <div style={{ display: 'flex', gap: '10px' }}>
+                  <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
                     {project.githubUrl && (
                       <a
                         href={project.githubUrl}
@@ -182,7 +138,7 @@ export const Projects: React.FC = () => {
                         className="text-button"
                         style={{ fontSize: '0.82rem', color: 'var(--muted)' }}
                       >
-                        Code ↗
+                        GitHub ↗
                       </a>
                     )}
                     {project.liveDemoUrl && (
@@ -199,87 +155,112 @@ export const Projects: React.FC = () => {
                   </div>
                 </div>
               </div>
-            </article>
+            </Tilt3DCard>
           ))}
         </div>
 
-        <p id="project-count" className="form-note" role="status" style={{ marginTop: '24px' }}>
+        <p id="project-count" className="form-note" role="status" style={{ marginTop: '22px' }}>
           Showing {filteredProjects.length} project{filteredProjects.length === 1 ? '' : 's'}.
         </p>
       </section>
 
-      {/* Project Details Modal */}
-      {activeModalProject && (
-        <dialog
-          id="project-dialog"
-          open
+      {/* Accessible 3D Project Details Modal */}
+      {activeProject && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
           aria-labelledby="dialog-title"
           aria-describedby="dialog-description"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveProject(null);
+          }}
         >
-          <div className="dialog-top">
-            <button
-              className="icon-btn"
-              id="close-dialog"
-              type="button"
-              onClick={() => setActiveModalProject(null)}
-              aria-label="Close project details"
-            >
-              ×
-            </button>
-          </div>
+          <div className="modal-card">
+            <div className="dialog-top">
+              <span className="eyebrow" style={{ marginBottom: 0 }}>
+                {activeProject.eyebrow}
+              </span>
+              <button
+                ref={closeBtnRef}
+                className="icon-btn"
+                type="button"
+                onClick={() => setActiveProject(null)}
+                aria-label="Close project details"
+              >
+                ×
+              </button>
+            </div>
 
-          <span className="eyebrow">{activeModalProject.eyebrow}</span>
-          <h2 id="dialog-title" style={{ marginTop: '4px', marginBottom: '16px' }}>
-            {activeModalProject.name}
-          </h2>
-          <p id="dialog-description" style={{ fontSize: '1rem', lineHeight: '1.7', marginBottom: '20px' }}>
-            {activeModalProject.description}
-          </p>
+            <h2 id="dialog-title" style={{ marginBottom: activeProject.subtitle ? '6px' : '16px' }}>
+              {activeProject.name}
+            </h2>
+            {activeProject.subtitle && (
+              <div className="project-subtitle" style={{ marginBottom: '16px' }}>
+                {activeProject.subtitle}
+              </div>
+            )}
 
-          <div style={{ marginBottom: '24px' }}>
-            <strong style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text)' }}>
-              Technologies &amp; Architecture:
-            </strong>
-            <div className="tags">
-              {activeModalProject.tags.map((t) => (
-                <span key={t} className="tag">
-                  {t}
-                </span>
-              ))}
+            <p id="dialog-description" style={{ fontSize: '0.98rem', marginBottom: '18px' }}>
+              {activeProject.description}
+            </p>
+
+            <div style={{ marginBottom: '22px' }}>
+              <strong style={{ display: 'block', marginBottom: '10px', fontSize: '0.86rem', color: 'var(--text)' }}>
+                Key Implementation Highlights
+              </strong>
+              <ul className="journey-list">
+                {activeProject.highlights.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div style={{ marginBottom: '24px' }}>
+              <strong style={{ display: 'block', marginBottom: '10px', fontSize: '0.86rem', color: 'var(--text)' }}>
+                Tech Stack
+              </strong>
+              <div className="tags" style={{ marginBottom: 0 }}>
+                {activeProject.languages.map((lang) => (
+                  <span key={lang.name} className="tag">
+                    {lang.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+              {activeProject.liveDemoUrl && (
+                <a
+                  className="btn btn-primary"
+                  href={activeProject.liveDemoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Live Demo <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {activeProject.githubUrl && (
+                <a
+                  className="btn"
+                  href={activeProject.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub Profile <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              <button
+                className="btn"
+                type="button"
+                onClick={() => setActiveProject(null)}
+              >
+                Close
+              </button>
             </div>
           </div>
-
-          <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
-            {activeModalProject.githubUrl && (
-              <a
-                className="btn btn-primary"
-                href={activeModalProject.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub Repository <span aria-hidden="true">↗</span>
-              </a>
-            )}
-            {activeModalProject.liveDemoUrl && (
-              <a
-                className="btn"
-                href={activeModalProject.liveDemoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Live Demo <span aria-hidden="true">↗</span>
-              </a>
-            )}
-            <button
-              className="btn"
-              type="button"
-              onClick={() => setActiveModalProject(null)}
-            >
-              Close
-            </button>
-          </div>
-        </dialog>
+        </div>
       )}
-    </>
+    </div>
   );
 };
