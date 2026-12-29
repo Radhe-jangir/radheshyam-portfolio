@@ -14,6 +14,9 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
   const [secret, setSecret] = useState('');
   const [code, setCode] = useState('');
   const [emailHint, setEmailHint] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [missingVars, setMissingVars] = useState<string[]>([]);
+  const [apiError, setApiError] = useState('');
   const [publishConfigured, setPublishConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -25,18 +28,26 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
 
     fetch('/api/admin/session', { credentials: 'same-origin' })
       .then(async (res) => {
-        if (!res.ok) throw new Error('Unable to reach auth endpoint.');
-        return res.json() as Promise<{
+        const text = await res.text();
+        if (!res.ok) {
+          throw new Error(`API returned HTTP ${res.status}${text ? `: ${text.slice(0, 120)}` : ''}`);
+        }
+        return JSON.parse(text) as {
           authenticated?: boolean;
           configured?: boolean;
+          missing?: string[];
+          otpRequired?: boolean;
           publishConfigured?: boolean;
           emailHint?: string;
-        }>;
+        };
       })
       .then((json) => {
         if (!active) return;
         setPublishConfigured(Boolean(json.publishConfigured));
+        setOtpRequired(Boolean(json.otpRequired));
         if (json.emailHint) setEmailHint(json.emailHint);
+        if (json.missing) setMissingVars(json.missing);
+
         if (json.authenticated) {
           setStage('authenticated');
         } else if (json.configured === false) {
@@ -45,8 +56,9 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
           setStage('secret');
         }
       })
-      .catch(() => {
+      .catch((err: Error) => {
         if (!active) return;
+        setApiError(err.message || 'Unable to reach /api/admin/session.');
         setStage('unconfigured');
       });
 
@@ -55,7 +67,7 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
     };
   }, []);
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
+  const handleSecretSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfo('');
@@ -66,27 +78,38 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/request-otp', {
+      const endpoint = otpRequired ? '/api/admin/request-otp' : '/api/admin/login';
+      const res = await fetch(endpoint, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ secret }),
       });
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        authenticated?: boolean;
+        publishConfigured?: boolean;
         error?: string;
         emailHint?: string;
       };
+
       if (!res.ok || !json.ok) {
-        setError(json.error || 'Verification failed.');
+        setError(json.error || `Sign-in failed (HTTP ${res.status}).`);
         return;
       }
+
       setSecret('');
-      if (json.emailHint) setEmailHint(json.emailHint);
-      setInfo(`6-digit verification code sent to ${json.emailHint || 'your Gmail'}.`);
-      setStage('otp');
+
+      if (otpRequired) {
+        if (json.emailHint) setEmailHint(json.emailHint);
+        setInfo(`6-digit code sent to ${json.emailHint || 'your Gmail'}.`);
+        setStage('otp');
+      } else {
+        setPublishConfigured(Boolean(json.publishConfigured));
+        setStage('authenticated');
+      }
     } catch {
-      setError('Network error while requesting verification code.');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -97,7 +120,7 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
     setError('');
     const digits = code.replace(/\D/g, '');
     if (digits.length !== 6) {
-      setError('Please enter the 6-digit code from your Gmail.');
+      setError('Enter the 6-digit code from your Gmail.');
       return;
     }
 
@@ -109,8 +132,7 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: digits }),
       });
-      const json = (await res.json()) as {
-        ok?: boolean;
+      const json = (await res.json().catch(() => ({}))) as {
         authenticated?: boolean;
         publishConfigured?: boolean;
         error?: string;
@@ -167,7 +189,7 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
       <section className="page-section container admin-gate-wrap" aria-labelledby="gate-title">
         <div className="admin-gate-card">
           <div className="admin-lock-badge" aria-hidden="true">
-            2FA
+            {otpRequired ? '2FA' : 'KEY'}
           </div>
 
           {stage === 'checking' && (
@@ -176,7 +198,7 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
               <h1 id="gate-title" style={{ fontSize: '1.9rem', marginBottom: '10px' }}>
                 Checking access...
               </h1>
-              <p>Validating your secure HTTP-only admin session.</p>
+              <p>Validating your secure owner session.</p>
             </>
           )}
 
@@ -184,19 +206,31 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
             <>
               <span className="eyebrow">Setup Required</span>
               <h1 id="gate-title" style={{ fontSize: '1.85rem', marginBottom: '12px' }}>
-                Admin 2FA not configured
+                Admin not ready yet
               </h1>
-              <p style={{ marginBottom: '16px' }}>
-                Add these environment variables in your <strong>Vercel Project Settings → Environment Variables</strong> (never commit them to Git):
-              </p>
-              <ul className="journey-list" style={{ marginBottom: '22px', fontSize: '0.84rem' }}>
-                <li><code>ADMIN_EMAIL</code> — your Gmail address</li>
-                <li><code>ADMIN_SECRET</code> — your secret passphrase</li>
-                <li><code>SESSION_SECRET</code> — random 64-char hex string</li>
-                <li><code>GMAIL_USER</code> — your Gmail address</li>
-                <li><code>GMAIL_APP_PASSWORD</code> — Google 16-char App Password</li>
-                <li><code>GITHUB_TOKEN</code> — optional, enables 1-click live publish</li>
-              </ul>
+              {apiError && (
+                <p className="gate-error" role="alert" style={{ marginBottom: '14px' }}>
+                  {apiError}
+                </p>
+              )}
+              {missingVars.length > 0 ? (
+                <>
+                  <p style={{ marginBottom: '12px', fontSize: '0.9rem' }}>
+                    Missing in <strong>Vercel → Settings → Environment Variables</strong> (then Redeploy):
+                  </p>
+                  <ul className="journey-list" style={{ marginBottom: '20px', fontSize: '0.84rem' }}>
+                    {missingVars.map((k) => (
+                      <li key={k}>
+                        <code>{k}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p style={{ marginBottom: '18px', fontSize: '0.9rem' }}>
+                  Make sure <code>ADMIN_SECRET</code> and <code>SESSION_SECRET</code> (16+ chars) are added in <strong>Vercel → Settings → Environment Variables</strong>, then redeploy.
+                </p>
+              )}
               <button type="button" className="btn" onClick={onExit}>
                 Back to Portfolio
               </button>
@@ -204,14 +238,17 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
           )}
 
           {stage === 'secret' && (
-            <form onSubmit={handleRequestOtp}>
-              <span className="eyebrow">Step 1 of 2 · Owner Verification</span>
+            <form onSubmit={handleSecretSubmit}>
+              <span className="eyebrow">
+                {otpRequired ? 'Step 1 of 2 · Owner Verification' : 'Owner Login · Restricted'}
+              </span>
               <h1 id="gate-title" style={{ fontSize: '2rem', marginBottom: '10px' }}>
-                Restricted Access
+                Admin Access
               </h1>
               <p style={{ marginBottom: '22px', fontSize: '0.92rem' }}>
-                Enter your secret credential. A one-time 6-digit verification code will be sent to{' '}
-                {emailHint ? <strong>{emailHint}</strong> : 'your Gmail'}.
+                {otpRequired
+                  ? `Enter your secret credential. A 6-digit code will be sent to ${emailHint || 'your Gmail'}.`
+                  : 'Enter your secret credential to open your private Resume Admin Panel.'}
               </p>
 
               <div className="field">
@@ -236,7 +273,13 @@ export const AdminGate: React.FC<AdminGateProps> = ({ onExit }) => {
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '18px' }}>
                 <button type="submit" className="btn btn-primary" disabled={loading}>
-                  {loading ? 'Sending code...' : 'Send Gmail Code →'}
+                  {loading
+                    ? otpRequired
+                      ? 'Sending code...'
+                      : 'Unlocking...'
+                    : otpRequired
+                    ? 'Send Gmail Code →'
+                    : 'Unlock Admin Panel →'}
                 </button>
                 <button type="button" className="btn" onClick={onExit}>
                   Cancel

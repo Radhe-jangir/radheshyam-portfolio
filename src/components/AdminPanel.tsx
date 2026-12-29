@@ -235,7 +235,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <span className="eyebrow">
               {remoteMode
-                ? 'Private 2FA Session · Authenticated via Secret + Gmail OTP'
+                ? 'Private Owner Session · Secured HttpOnly Cookie'
                 : 'Private Local Admin · Development Mode'}
             </span>
             <h1
