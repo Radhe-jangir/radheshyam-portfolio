@@ -32,7 +32,15 @@
   "groupedSkills": [
     {
       "category": "Programming",
-      "skills": ["Python", "JavaScript", "TypeScript", "SQL", "C++", "HTML", "CSS"]
+      "skills": [
+        "Python",
+        "JavaScript",
+        "TypeScript",
+        "SQL",
+        "C++",
+        "HTML",
+        "CSS"
+      ]
     },
     {
       "category": "Data & Analytics",
@@ -83,7 +91,11 @@
     },
     {
       "category": "Databases",
-      "skills": ["SQLite", "MySQL", "SQLAlchemy"]
+      "skills": [
+        "SQLite",
+        "MySQL",
+        "SQLAlchemy"
+      ]
     },
     {
       "category": "Tools",
@@ -287,15 +299,42 @@
         "Submitted as a Gen AI Academy APAC Edition hackathon project with a full 11-slide pitch deck."
       ],
       "languages": [
-        { "name": "React", "color": "#61dafb" },
-        { "name": "TypeScript", "color": "#3178c6" },
-        { "name": "FastAPI", "color": "#009688" },
-        { "name": "Python", "color": "#3572A5" },
-        { "name": "Pandas", "color": "#150458" },
-        { "name": "Scikit-learn", "color": "#f7931e" },
-        { "name": "SQLAlchemy", "color": "#d71f00" },
-        { "name": "SQLite", "color": "#0f766e" },
-        { "name": "OpenRouter", "color": "#6366f1" }
+        {
+          "name": "React",
+          "color": "#61dafb"
+        },
+        {
+          "name": "TypeScript",
+          "color": "#3178c6"
+        },
+        {
+          "name": "FastAPI",
+          "color": "#009688"
+        },
+        {
+          "name": "Python",
+          "color": "#3572A5"
+        },
+        {
+          "name": "Pandas",
+          "color": "#150458"
+        },
+        {
+          "name": "Scikit-learn",
+          "color": "#f7931e"
+        },
+        {
+          "name": "SQLAlchemy",
+          "color": "#d71f00"
+        },
+        {
+          "name": "SQLite",
+          "color": "#0f766e"
+        },
+        {
+          "name": "OpenRouter",
+          "color": "#6366f1"
+        }
       ],
       "githubUrl": "https://github.com/Radhe-jangir",
       "liveDemoUrl": "https://predictra-ai.vercel.app/"
@@ -315,11 +354,26 @@
         "Implemented interactive analytics with visualization layers enabling users to explore sentiment distribution across text datasets."
       ],
       "languages": [
-        { "name": "Flask", "color": "#000000" },
-        { "name": "Python", "color": "#3572A5" },
-        { "name": "TextBlob", "color": "#38bdf8" },
-        { "name": "Pandas", "color": "#150458" },
-        { "name": "Matplotlib", "color": "#11557c" }
+        {
+          "name": "Flask",
+          "color": "#000000"
+        },
+        {
+          "name": "Python",
+          "color": "#3572A5"
+        },
+        {
+          "name": "TextBlob",
+          "color": "#38bdf8"
+        },
+        {
+          "name": "Pandas",
+          "color": "#150458"
+        },
+        {
+          "name": "Matplotlib",
+          "color": "#11557c"
+        }
       ],
       "githubUrl": "https://github.com/Radhe-jangir",
       "liveDemoUrl": "https://sentiforge.onrender.com/"
@@ -338,10 +392,22 @@
         "Integrated Google Generative AI for personalized sustainability insights; deployed publicly at carbontwinai.onrender.com."
       ],
       "languages": [
-        { "name": "React 19", "color": "#61dafb" },
-        { "name": "TypeScript", "color": "#3178c6" },
-        { "name": "Express", "color": "#444444" },
-        { "name": "Google Generative AI", "color": "#4285f4" }
+        {
+          "name": "React 19",
+          "color": "#61dafb"
+        },
+        {
+          "name": "TypeScript",
+          "color": "#3178c6"
+        },
+        {
+          "name": "Express",
+          "color": "#444444"
+        },
+        {
+          "name": "Google Generative AI",
+          "color": "#4285f4"
+        }
       ],
       "githubUrl": "https://github.com/Radhe-jangir",
       "liveDemoUrl": "https://carbontwinai.onrender.com"
@@ -360,10 +426,22 @@
         "Applied ML-based scoring to rank candidates by relevance against job descriptions."
       ],
       "languages": [
-        { "name": "Flask", "color": "#000000" },
-        { "name": "Python", "color": "#3572A5" },
-        { "name": "Scikit-learn", "color": "#f7931e" },
-        { "name": "NLP", "color": "#8b5cf6" }
+        {
+          "name": "Flask",
+          "color": "#000000"
+        },
+        {
+          "name": "Python",
+          "color": "#3572A5"
+        },
+        {
+          "name": "Scikit-learn",
+          "color": "#f7931e"
+        },
+        {
+          "name": "NLP",
+          "color": "#8b5cf6"
+        }
       ],
       "githubUrl": "https://github.com/Radhe-jangir"
     }
@@ -414,13 +492,41 @@
     "website": "https://radheshyam.is-a.dev/",
     "summary": "BCA Computer Science student at IGNTU with hands-on experience building AI/ML applications, REST APIs, and data-driven systems. Developed end-to-end projects spanning NLP, supervised machine learning, GenAI/LLM integration, sustainability analytics, and full-stack dashboards. Completed concurrent internship programs in applied ML and AI-driven sustainability, with practical exposure to FastAPI, Scikit-learn, Pandas, and OpenRouter-powered LLM pipelines. Brings a research-oriented, experimental approach — seeking roles at the intersection of AI/ML engineering, data analytics, and intelligent system design.",
     "skills": [
-      { "id": "sk-1", "category": "Programming", "items": "Python, JavaScript, TypeScript, SQL, C++, HTML, CSS" },
-      { "id": "sk-2", "category": "Data & Analytics", "items": "Pandas, NumPy, Matplotlib, Data Visualization, Exploratory Data Analysis, Forecasting" },
-      { "id": "sk-3", "category": "Machine Learning", "items": "Scikit-learn, Regression, Classification, Model Evaluation, Hyperparameter Tuning, NLP, Sentiment Analysis" },
-      { "id": "sk-4", "category": "AI / GenAI", "items": "Generative AI, LLM Integration, Prompt Engineering, OpenRouter, Groq API, MCP, LLM Architecture" },
-      { "id": "sk-5", "category": "Web Development", "items": "React.js, Flask, FastAPI, Node.js, REST APIs, Backend Development, API Integration" },
-      { "id": "sk-6", "category": "Databases", "items": "SQLite, MySQL, SQLAlchemy" },
-      { "id": "sk-7", "category": "Tools", "items": "Git, GitHub, VS Code, Postman, Playwright, Vercel, Render, Docker" }
+      {
+        "id": "sk-1",
+        "category": "Programming",
+        "items": "Python, JavaScript, TypeScript, SQL, C++, HTML, CSS"
+      },
+      {
+        "id": "sk-2",
+        "category": "Data & Analytics",
+        "items": "Pandas, NumPy, Matplotlib, Data Visualization, Exploratory Data Analysis, Forecasting"
+      },
+      {
+        "id": "sk-3",
+        "category": "Machine Learning",
+        "items": "Scikit-learn, Regression, Classification, Model Evaluation, Hyperparameter Tuning, NLP, Sentiment Analysis"
+      },
+      {
+        "id": "sk-4",
+        "category": "AI / GenAI",
+        "items": "Generative AI, LLM Integration, Prompt Engineering, OpenRouter, Groq API, MCP, LLM Architecture"
+      },
+      {
+        "id": "sk-5",
+        "category": "Web Development",
+        "items": "React.js, Flask, FastAPI, Node.js, REST APIs, Backend Development, API Integration"
+      },
+      {
+        "id": "sk-6",
+        "category": "Databases",
+        "items": "SQLite, MySQL, SQLAlchemy"
+      },
+      {
+        "id": "sk-7",
+        "category": "Tools",
+        "items": "Git, GitHub, VS Code, Postman, Playwright, Vercel, Render, Docker"
+      }
     ],
     "education": [
       {
@@ -535,7 +641,6 @@
     ],
     "leadership": [
       "Google Student Ambassador — Community engagement and outreach for a national initiative.",
-      "INDIA RUNS Ambassador, Hack2Skill — Community engagement and outreach for a national initiative.",
       "Participated in national AI/ML hackathons, delivering multiple production-style AI and Python applications."
     ]
   }
