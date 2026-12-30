@@ -1,13 +1,7 @@
 {
-  "media": {
-    "navbarLogoUrl": "",
-    "faviconUrl": "",
-    "heroAvatarUrl": "",
-    "heroBgImageUrl": ""
-  },
   "greeting": {
     "title": "Radheshyam Suthar",
-    "logo_name": "rdj.",
+    "logo_name": "R",
     "nickname": "RDJ",
     "subTitle": "AI/ML Engineer | Python Developer | Data Analyst",
     "roleAlternative": "AI/ML & Full-Stack Developer",
@@ -465,14 +459,14 @@
     "linkedin": "https://linkedin.com/in/radheshyamsuthar"
   },
   "resumeStyle": {
-    "template": "classic",
-    "font": "serif",
+    "template": "sidebar",
+    "font": "sans",
     "accentColor": "#111827",
-    "fontSizePt": 10,
-    "lineHeight": 1.42,
+    "fontSizePt": 8.75,
+    "lineHeight": 1.28,
     "marginMm": 14,
     "sectionGapPx": 14,
-    "headingStyle": "rule",
+    "headingStyle": "pill",
     "paperSize": "a4",
     "textAlign": "left",
     "uppercaseName": true,
@@ -499,105 +493,101 @@
     "summary": "BCA Computer Science student at IGNTU with hands-on experience building AI/ML applications, REST APIs, and data-driven systems. Developed end-to-end projects spanning NLP, supervised machine learning, GenAI/LLM integration, sustainability analytics, and full-stack dashboards. Completed concurrent internship programs in applied ML and AI-driven sustainability, with practical exposure to FastAPI, Scikit-learn, Pandas, and OpenRouter-powered LLM pipelines. Brings a research-oriented, experimental approach — seeking roles at the intersection of AI/ML engineering, data analytics, and intelligent system design.",
     "skills": [
       {
-        "id": "sk-1",
+        "id": "sk-sync-0",
         "category": "Programming",
         "items": "Python, JavaScript, TypeScript, SQL, C++, HTML, CSS"
       },
       {
-        "id": "sk-2",
+        "id": "sk-sync-1",
         "category": "Data & Analytics",
         "items": "Pandas, NumPy, Matplotlib, Data Visualization, Exploratory Data Analysis, Forecasting"
       },
       {
-        "id": "sk-3",
+        "id": "sk-sync-2",
         "category": "Machine Learning",
         "items": "Scikit-learn, Regression, Classification, Model Evaluation, Hyperparameter Tuning, NLP, Sentiment Analysis"
       },
       {
-        "id": "sk-4",
+        "id": "sk-sync-3",
         "category": "AI / GenAI",
         "items": "Generative AI, LLM Integration, Prompt Engineering, OpenRouter, Groq API, MCP, LLM Architecture"
       },
       {
-        "id": "sk-5",
+        "id": "sk-sync-4",
         "category": "Web Development",
         "items": "React.js, Flask, FastAPI, Node.js, REST APIs, Backend Development, API Integration"
       },
       {
-        "id": "sk-6",
+        "id": "sk-sync-5",
         "category": "Databases",
         "items": "SQLite, MySQL, SQLAlchemy"
       },
       {
-        "id": "sk-7",
+        "id": "sk-sync-6",
         "category": "Tools",
         "items": "Git, GitHub, VS Code, Postman, Playwright, Vercel, Render, Docker"
       }
     ],
     "education": [
       {
-        "id": "edu-1",
+        "id": "edu-sync-0",
         "degree": "Bachelor of Computer Applications (BCA), Computer Science",
         "institution": "Indira Gandhi National Tribal University (IGNTU), Amarkantak",
         "dates": "Sep 2024 – May 2027 (Expected)",
         "details": "Third Year / 5th Semester · 3-Year Program"
       },
       {
-        "id": "edu-2",
-        "degree": "Jawahar Navodaya Vidyalaya (JNV)",
-        "institution": "Secondary & Senior Secondary Education",
+        "id": "edu-sync-1",
+        "degree": "Secondary & Senior Secondary Education",
+        "institution": "Jawahar Navodaya Vidyalaya (JNV)",
         "dates": "Apr 2019 – May 2023",
         "details": ""
       }
     ],
     "experience": [
       {
-        "id": "exp-1",
+        "id": "exp-sync-0",
         "role": "Data Analytics Intern",
         "organization": "VOIS and Vodafone Idea Foundation’s",
         "dates": "Aug 2026 – Sep 2026",
         "bullets": [
-          "Analyzed real-world agriculture and healthcare datasets using Python, Pandas, NumPy, Matplotlib, and Scikit-learn.",
           "Developed a Seasonal Agriculture Performance Analysis project covering 4,000 records, with EDA, statistical testing, correlation analysis, and regression modeling for crop yield and profitability insights.",
           "Conducted hospital and doctor data analysis, applying data preprocessing, visualization, and exploratory techniques to derive actionable insights."
         ]
       },
       {
-        "id": "exp-2",
+        "id": "exp-sync-1",
         "role": "Co-Founder",
         "organization": "ElevateX Digital",
         "dates": "2026 – Present",
         "bullets": [
-          "Co-founded a digital services startup focused on web development, automation, and AI-driven digital solutions for clients and projects.",
           "Lead technical strategy and product development, overseeing website development, technology selection, and delivery of digital initiatives."
         ]
       },
       {
-        "id": "exp-3",
+        "id": "exp-sync-2",
         "role": "Student Intern, Green Skills & Applied AI",
         "organization": "1M1B (1 Million for 1 Billion)",
         "dates": "Jun 2026 – Aug 2026",
         "bullets": [
-          "Designed Python-based AI solutions for real-world sustainability challenges under a structured applied AI internship program.",
           "Applied AI/ML techniques collaboratively to environmental and social impact use cases, working with peers and mentors."
         ]
       },
       {
-        "id": "exp-4",
+        "id": "exp-sync-3",
         "role": "Python Development Intern",
         "organization": "QSkill",
         "dates": "Jun 2026 – Jul 2026",
         "bullets": [
           "Built a supervised ML regression pipeline for house price prediction (Ridge, Decision Tree, Random Forest) with MAE, MSE, RMSE, and R² evaluation.",
           "Developed a full-stack sentiment analysis dashboard for text classification and visualization using Flask, TextBlob, and Pandas.",
-          "Engineered an interactive data analytics dashboard delivering chart-based insights via Flask, Scikit-learn, Pandas, and React.js.",
-          "Completed a 31-day internship delivering three production-style Python applications; received an official Letter of Recommendation."
+          "Engineered an interactive data analytics dashboard delivering chart-based insights via Flask, Scikit-learn, Pandas, and React.js."
         ]
       }
     ],
     "projects": [
       {
-        "id": "proj-1",
+        "id": "proj-sync-0",
         "name": "Predictra AI",
         "tech": "React · TypeScript · FastAPI · Python · Pandas · Scikit-learn · SQLAlchemy · SQLite · OpenRouter",
         "link": "https://predictra-ai.vercel.app/",
@@ -608,7 +598,7 @@
         ]
       },
       {
-        "id": "proj-2",
+        "id": "proj-sync-1",
         "name": "SentiForge — AI Sentiment Intelligence Platform",
         "tech": "Flask · Python · TextBlob · Pandas · Matplotlib",
         "link": "https://sentiforge.onrender.com/",
@@ -618,7 +608,7 @@
         ]
       },
       {
-        "id": "proj-3",
+        "id": "proj-sync-2",
         "name": "EcoTwin Intelligence",
         "tech": "React 19 · TypeScript · Express · Google Generative AI",
         "link": "https://carbontwinai.onrender.com",
@@ -628,7 +618,7 @@
         ]
       },
       {
-        "id": "proj-4",
+        "id": "proj-sync-3",
         "name": "AI Resume Screening System",
         "tech": "Flask · Python · Scikit-learn · NLP",
         "bullets": [
@@ -640,14 +630,21 @@
     "certifications": [
       "Certified LLM Security Professional (CLLMSP)",
       "Google Prompting Essentials, Google AI Essentials",
-      "Microsoft AI Skills Passport / Microsoft Azure Essentials (Microsoft Press)",
-      "Prompt Design in Vertex AI Skill Badge — Google AI Skills Fest 2026",
+      "Microsoft AI Skills Passport / Microsoft Azure Essentials",
+      "Prompt Design in Vertex AI Skill Badge",
       "EY Technology Program",
       "Deloitte Australia — Cyber Job Simulation"
     ],
     "leadership": [
       "Google Student Ambassador — Community engagement and outreach for a national initiative.",
-      "Participated in national AI/ML hackathons, delivering multiple production-style AI and Python applications."
+      "INDIA RUNS Ambassador — Community engagement and outreach for a national initiative.",
+      "National AI/ML Hackathons — Participated in national AI/ML hackathons, delivering multiple production-style AI and Python applications."
     ]
+  },
+  "media": {
+    "navbarLogoUrl": "",
+    "faviconUrl": "",
+    "heroAvatarUrl": "",
+    "heroBgImageUrl": ""
   }
 }
