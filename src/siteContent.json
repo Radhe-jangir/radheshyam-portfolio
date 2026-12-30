@@ -9,7 +9,14 @@
     "lightAccent": "#bbf36b",
     "lightAccent2": "#0d9488"
   },
-  "extraContactLinks": [],
+  "extraContactLinks": [
+    {
+      "id": "lnk-1798645828368",
+      "label": "X",
+      "url": "https://x.com/RDJ_175_",
+      "handle": "@RDJ_175_"
+    }
+  ],
   "greeting": {
     "title": "Radheshyam Suthar",
     "logo_name": "",
