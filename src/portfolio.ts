@@ -33,6 +33,24 @@ export interface MediaConfig {
   heroBgImageUrl?: string;
 }
 
+export interface ThemeColorsConfig {
+  darkBg: string;
+  darkSurface: string;
+  darkAccent: string;
+  darkAccent2: string;
+  lightBg: string;
+  lightSurface: string;
+  lightAccent: string;
+  lightAccent2: string;
+}
+
+export interface ExtraContactLink {
+  id: string;
+  label: string;
+  url: string;
+  handle?: string;
+}
+
 export interface Certification {
   id: string;
   title: string;
@@ -134,6 +152,8 @@ export interface ContactConfig {
 
 export interface SiteContent {
   media?: MediaConfig;
+  themeColors?: ThemeColorsConfig;
+  extraContactLinks?: ExtraContactLink[];
   greeting: GreetingConfig;
   socialMediaLinks: SocialLinksConfig;
   competenciesStrip: string[];
@@ -156,8 +176,24 @@ export const settings = {
   googleTrackingId: '',
 };
 
+export const DEFAULT_THEME_COLORS: ThemeColorsConfig = {
+  darkBg: '#070a11',
+  darkSurface: '#111724',
+  darkAccent: '#bbf36b',
+  darkAccent2: '#5eead4',
+  lightBg: '#f3f6fc',
+  lightSurface: '#ffffff',
+  lightAccent: '#bbf36b',
+  lightAccent2: '#0d9488',
+};
+
 export const greeting: GreetingConfig = siteContent.greeting;
 export const mediaConfig: MediaConfig = siteContent.media || {};
+export const themeColorsConfig: ThemeColorsConfig = {
+  ...DEFAULT_THEME_COLORS,
+  ...(siteContent.themeColors || {}),
+};
+export const extraContactLinks: ExtraContactLink[] = siteContent.extraContactLinks || [];
 export const socialMediaLinks: SocialLinksConfig = siteContent.socialMediaLinks;
 export const competenciesStrip: string[] = siteContent.competenciesStrip;
 export const groupedSkills: SkillCategory[] = siteContent.groupedSkills;

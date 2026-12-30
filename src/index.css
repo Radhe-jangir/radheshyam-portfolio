@@ -1142,29 +1142,39 @@ footer {
 .footer-links a:hover { color: var(--accent); }
 [data-theme="light"] .footer-links a:hover { color: #436e0d; }
 
-/* ---- 3D Modal ---- */
+/* ---- 3D Modal (Portal to document.body — ALWAYS centered!) ---- */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(5, 8, 13, 0.76);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(5, 8, 13, 0.8);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  overflow-y: auto;
 }
 .modal-card {
-  width: min(650px, 100%);
-  max-height: 88vh;
+  width: min(680px, 100%);
+  max-height: min(90dvh, 880px);
   overflow-y: auto;
-  padding: 32px;
+  -webkit-overflow-scrolling: touch;
+  padding: clamp(18px, 3.2vw, 32px);
+  margin: auto;
   border: 1px solid var(--border);
   border-top-color: var(--border-highlight);
-  border-radius: 26px;
+  border-radius: 24px;
   background: linear-gradient(165deg, var(--surface-2), var(--surface));
   color: var(--text);
-  box-shadow: 0 10px 0 var(--card-lip), 0 36px 90px rgba(0, 0, 0, 0.62);
+  box-shadow: 0 10px 0 var(--card-lip), 0 36px 90px rgba(0, 0, 0, 0.65);
+}
+.cert-modal-wide {
+  width: min(900px, 100%);
+}
+.links-modal {
+  width: min(520px, 100%);
 }
 .dialog-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
 
@@ -1813,7 +1823,7 @@ footer {
 }
 .cert-preview-img {
   width: 100%;
-  max-height: 520px;
+  max-height: 62dvh;
   object-fit: contain;
   display: block;
   margin-inline: auto;
@@ -1821,7 +1831,7 @@ footer {
 }
 .cert-preview-pdf {
   width: 100%;
-  height: min(65vh, 560px);
+  height: min(66dvh, 620px);
   border: 0;
   display: block;
   background: #ffffff;
@@ -2060,14 +2070,133 @@ footer {
 }
 
 /* ============================================================
-   PRINT / PDF EXPORT (Exports ONLY the crisp resume paper!)
+   WEBSITE COLOR PALETTES, CHANGE TRACKER & LIVE PREVIEW BAR
+   ============================================================ */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.palette-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.palette-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+.palette-dots { display: inline-flex; gap: 4px; }
+.palette-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+
+.diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.diff-row {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.diff-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.diff-kind {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+.diff-kind-added { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+.diff-kind-removed { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+.diff-kind-modified { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+.diff-values {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.diff-before { color: #fca5a5; }
+.diff-after { color: #86efac; }
+
+.preview-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.preview-draft-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: linear-gradient(90deg, #101d03, #0f2922, #101d03);
+  border-bottom: 1px solid var(--accent);
+  padding: 8px 0;
+}
+.preview-draft-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.preview-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+/* Android / iPhone Touch & Viewport Optimizations */
+button, a, input, textarea, select {
+  touch-action: manipulation;
+}
+@media (max-width: 720px) {
+  .btn, .filter, .icon-btn, .nav-links a { min-height: 44px; }
+  input, textarea, select { font-size: 16px !important; } /* Prevent iOS Safari zoom on focus */
+  header { padding-top: env(safe-area-inset-top); }
+  footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .cms-fields-grid { grid-template-columns: 1fr !important; }
+  .cert-preview-pdf { height: 55dvh; }
+  .resume-preview-stage { padding: 12px 6px 24px; }
+}
+
+/* ============================================================
+   PRINT / PDF EXPORT — STRICT SINGLE A4 PAGE
    ============================================================ */
 @media print {
-  @page { margin: 0; size: auto; }
+  @page { margin: 0; size: A4 portrait; }
   html, body {
     background: #ffffff !important;
     color: #111827 !important;
-    overflow: visible !important;
+    overflow: hidden !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   .aurora-layer,
   .backdrop3d-canvas,
@@ -2081,25 +2210,38 @@ footer {
   .page-section,
   .container,
   .resume-workspace,
-  .resume-preview-stage,
-  .resume-zoom-wrap {
+  .resume-preview-stage {
     display: block !important;
     padding: 0 !important;
     margin: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    max-width: 210mm !important;
+    max-height: 297mm !important;
     border: 0 !important;
     background: transparent !important;
     transform: none !important;
     box-shadow: none !important;
     animation: none !important;
+    overflow: hidden !important;
+  }
+  .resume-zoom-wrap {
+    transform: none !important;
+    zoom: var(--rp-print-scale, 1);
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   #printable-resume {
-    width: 100% !important;
-    min-height: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    overflow: hidden !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 }
 

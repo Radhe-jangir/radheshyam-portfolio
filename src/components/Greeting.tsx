@@ -1,23 +1,27 @@
-import React from 'react';
-import {
-  greeting,
-  mediaConfig,
-  socialMediaLinks,
-  competenciesStrip,
-  projects,
-  experiences,
-  certifications,
-  groupedSkills,
-} from '../portfolio';
+import React, { useState } from 'react';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 import { Tilt3DCard } from './Tilt3DCard';
 import { Scene3D } from './Scene3D';
+import { MoreLinksModal } from './MoreLinksModal';
 
 interface GreetingProps {
   onNavigate: (page: PageRoute) => void;
 }
 
 export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
+  const {
+    greeting,
+    media,
+    socialMediaLinks,
+    competenciesStrip,
+    projects,
+    experiences,
+    certifications,
+    groupedSkills,
+  } = useSiteContent();
+  const [showLinksModal, setShowLinksModal] = useState(false);
+
   const go = (e: React.MouseEvent, page: PageRoute) => {
     e.preventDefault();
     onNavigate(page);
@@ -32,21 +36,21 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
   }[] = [
     {
       page: 'projects',
-      value: String(projects.data.length),
+      value: String(projects.length),
       title: 'Featured Projects',
       desc: 'AI/ML platforms, NLP engines, and deployed GenAI web applications.',
       accent: 'var(--accent)',
     },
     {
       page: 'experience',
-      value: String(experiences.sections[0].experiences.length),
+      value: String(experiences.length),
       title: 'Roles & Internships',
       desc: 'VOIS & Vi Foundation, ElevateX Digital, 1M1B Applied AI, and QSkill.',
       accent: 'var(--accent-2)',
     },
     {
       page: 'certifications',
-      value: String(certifications.certifications.length),
+      value: String(certifications.length),
       title: 'Certifications',
       desc: 'LLM Security, Google AI & Vertex AI, Microsoft Azure, EY & Deloitte.',
       accent: '#facc15',
@@ -60,7 +64,7 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
     },
   ];
 
-  const featuredProjects = projects.data.slice(0, 2);
+  const featuredProjects = projects.slice(0, 2);
 
   return (
     <div className="page-view">
@@ -73,7 +77,7 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
           </div>
 
           <h1 id="hero-title">
-            Hi, I’m Radheshyam.
+            Hi, I’m {greeting.title.split(' ')[0]}.
             <br />
             I build <span className="accent-gradient">intelligent systems.</span>
           </h1>
@@ -118,6 +122,13 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
             >
               LinkedIn <span aria-hidden="true">↗</span>
             </a>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setShowLinksModal(true)}
+            >
+              More Links <span aria-hidden="true">↗</span>
+            </button>
           </div>
 
           <div className="hero-meta">
@@ -154,18 +165,18 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
             <div
               className="avatar-3d depth-2"
               style={
-                mediaConfig.heroBgImageUrl
+                media?.heroBgImageUrl
                   ? {
-                      backgroundImage: `url(${mediaConfig.heroBgImageUrl})`,
+                      backgroundImage: `url(${media.heroBgImageUrl})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
                     }
                   : undefined
               }
             >
-              {mediaConfig.heroAvatarUrl ? (
+              {media?.heroAvatarUrl ? (
                 <img
-                  src={mediaConfig.heroAvatarUrl}
+                  src={media.heroAvatarUrl}
                   alt={greeting.title}
                   className="hero-avatar-img"
                 />
@@ -196,7 +207,7 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
             </div>
 
             <div className="floating-stat" aria-hidden="true">
-              <b>4</b> Internships · <b>6</b> Certs
+              <b>{experiences.length}</b> Internships · <b>{certifications.length}</b> Certs
             </div>
             <div className="floating-label" aria-hidden="true">
               &lt;/&gt; Research to production
@@ -217,8 +228,8 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
       </div>
 
       {/* 3D Explore Portal Cards */}
-      <section className="container" style={{ paddingBlock: '72px 24px' }} aria-label="Explore portfolio pages">
-        <div className="page-header" style={{ marginBottom: '28px' }}>
+      <section className="container" style={{ paddingBlock: '64px 20px' }} aria-label="Explore portfolio pages">
+        <div className="page-header" style={{ marginBottom: '26px' }}>
           <div>
             <span className="eyebrow">Explore Portfolio</span>
             <h2 style={{ marginBottom: 0 }}>Pick a page to dive in.</h2>
@@ -243,11 +254,8 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
                 }
               }}
             >
-              <div
-                className="portal-num depth-2"
-                style={{ color: item.accent }}
-              >
-                0{item.value}
+              <div className="portal-num depth-2" style={{ color: item.accent }}>
+                {item.value.padStart(2, '0')}
               </div>
               <h3 className="depth-1">{item.title}</h3>
               <p className="depth-1">{item.desc}</p>
@@ -260,8 +268,8 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
       </section>
 
       {/* Featured Spotlight */}
-      <section className="container" style={{ paddingBlock: '56px 24px' }} aria-label="Featured projects preview">
-        <div className="page-header" style={{ marginBottom: '28px' }}>
+      <section className="container" style={{ paddingBlock: '48px 20px' }} aria-label="Featured projects preview">
+        <div className="page-header" style={{ marginBottom: '26px' }}>
           <div>
             <span className="eyebrow">Spotlight</span>
             <h2 style={{ marginBottom: 0 }}>Featured builds.</h2>
@@ -271,7 +279,7 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
             href={ROUTE_PATHS.projects}
             onClick={(e) => go(e, 'projects')}
           >
-            View all {projects.data.length} projects <span aria-hidden="true">→</span>
+            View all {projects.length} projects <span aria-hidden="true">→</span>
           </a>
         </div>
 
@@ -344,7 +352,7 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
       </section>
 
       {/* CTA Banner */}
-      <section className="container" style={{ paddingBlock: '56px 36px' }}>
+      <section className="container" style={{ paddingBlock: '48px 32px' }}>
         <div className="cta-banner">
           <div>
             <span className="eyebrow">Open to opportunities</span>
@@ -373,6 +381,8 @@ export const Greeting: React.FC<GreetingProps> = ({ onNavigate }) => {
           </div>
         </div>
       </section>
+
+      {showLinksModal && <MoreLinksModal onClose={() => setShowLinksModal(false)} />}
     </div>
   );
 };

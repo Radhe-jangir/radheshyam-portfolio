@@ -1,5 +1,5 @@
 import React from 'react';
-import { greeting, groupedSkills, leadership } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 import { Tilt3DCard } from './Tilt3DCard';
 
@@ -8,6 +8,8 @@ interface AboutProps {
 }
 
 export const About: React.FC<AboutProps> = ({ onNavigate }) => {
+  const { greeting, groupedSkills, leadership } = useSiteContent();
+
   return (
     <div className="page-view">
       <section className="page-section container" aria-labelledby="about-title">
@@ -55,13 +57,12 @@ export const About: React.FC<AboutProps> = ({ onNavigate }) => {
             </div>
           </Tilt3DCard>
 
-          {/* 3D Leadership & Activities Panel */}
           <Tilt3DCard className="about-panel" maxTilt={7}>
             <span className="eyebrow depth-1" style={{ marginBottom: '16px' }}>
               Leadership &amp; Activities
             </span>
             {leadership.map((item, idx) => (
-              <div key={item.role} className="value depth-1">
+              <div key={`${item.role}-${idx}`} className="value depth-1">
                 <span className="value-number">0{idx + 1}</span>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
@@ -80,7 +81,6 @@ export const About: React.FC<AboutProps> = ({ onNavigate }) => {
           </Tilt3DCard>
         </div>
 
-        {/* 3D Technical Skills Matrix */}
         <div id="skills" className="section-spacer">
           <div className="page-header" style={{ marginBottom: '24px' }}>
             <div>

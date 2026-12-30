@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { greeting, mediaConfig } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 
 interface HeaderProps {
@@ -21,6 +21,7 @@ const NAV_ITEMS: { label: string; page: PageRoute }[] = [
 export const Header: React.FC<HeaderProps> = ({ activePage, onNavigate }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { greeting, media } = useSiteContent();
   const isDark = theme === 'dark';
 
   useEffect(() => {
@@ -50,15 +51,11 @@ export const Header: React.FC<HeaderProps> = ({ activePage, onNavigate }) => {
           <a
             className="logo"
             href={ROUTE_PATHS.home}
-            aria-label="Radheshyam Suthar home"
+            aria-label={`${greeting.title} home`}
             onClick={(e) => handleLinkClick(e, 'home')}
           >
-            {mediaConfig.navbarLogoUrl ? (
-              <img
-                src={mediaConfig.navbarLogoUrl}
-                alt=""
-                className="navbar-custom-logo"
-              />
+            {media?.navbarLogoUrl ? (
+              <img src={media.navbarLogoUrl} alt="" className="navbar-custom-logo" />
             ) : (
               <span className="logo-cube" aria-hidden="true">3D</span>
             )}

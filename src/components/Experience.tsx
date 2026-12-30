@@ -1,5 +1,5 @@
 import React from 'react';
-import { experiences, degrees } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 import { Tilt3DCard } from './Tilt3DCard';
 
@@ -8,6 +8,8 @@ interface ExperienceProps {
 }
 
 export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
+  const { experiences, degrees } = useSiteContent();
+
   return (
     <div className="page-view">
       <section className="page-section container" aria-labelledby="exp-title">
@@ -25,9 +27,9 @@ export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
 
         {/* Work & Internships Grid */}
         <div className="journey-grid">
-          {experiences.sections[0].experiences.map((exp) => (
+          {experiences.map((exp, idx) => (
             <Tilt3DCard
-              key={exp.title + exp.company}
+              key={`${exp.title}-${exp.company}-${idx}`}
               as="article"
               className="journey-card"
               maxTilt={7}
@@ -91,13 +93,8 @@ export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
           </div>
 
           <div className="journey-grid">
-            {degrees.degrees.map((deg) => (
-              <Tilt3DCard
-                key={deg.title}
-                as="article"
-                className="journey-card"
-                maxTilt={7}
-              >
+            {degrees.map((deg, idx) => (
+              <Tilt3DCard key={`${deg.title}-${idx}`} as="article" className="journey-card" maxTilt={7}>
                 <div className="journey-head depth-1">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     {deg.logo_path && (

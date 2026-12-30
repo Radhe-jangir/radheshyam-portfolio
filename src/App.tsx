@@ -9,7 +9,7 @@ import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { Backdrop3D } from './components/Backdrop3D';
-import { mediaConfig } from './portfolio';
+import { SiteContentProvider } from './context/SiteContentContext';
 import { parseHashRoute, ROUTE_PATHS, type PageRoute } from './routes';
 
 const LazyAdminGate = React.lazy(() =>
@@ -79,17 +79,6 @@ export default function App() {
     document.title = PAGE_TITLES[activePage];
   }, [activePage, isAdminRoute]);
 
-  useEffect(() => {
-    if (!mediaConfig.faviconUrl) return;
-    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
-    }
-    link.href = mediaConfig.faviconUrl;
-  }, []);
-
   const renderPage = () => {
     if (isAdminRoute) {
       return (
@@ -119,7 +108,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <SiteContentProvider>
       <div className="aurora-layer" aria-hidden="true">
         <div className="aurora-orb aurora-orb-1" />
         <div className="aurora-orb aurora-orb-2" />
@@ -129,11 +118,9 @@ export default function App() {
 
       <div className="app-shell">
         <Header activePage={activePage} onNavigate={navigate} />
-
         <main id="main">{renderPage()}</main>
-
         <Footer onNavigate={navigate} />
       </div>
-    </>
+    </SiteContentProvider>
   );
 }

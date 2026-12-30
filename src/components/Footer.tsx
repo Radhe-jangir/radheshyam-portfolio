@@ -1,5 +1,5 @@
 import React from 'react';
-import { greeting, socialMediaLinks } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 
 interface FooterProps {
@@ -7,6 +7,7 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  const { greeting, socialMediaLinks } = useSiteContent();
   const currentYear = new Date().getFullYear();
 
   const go = (e: React.MouseEvent<HTMLAnchorElement>, page: PageRoute) => {

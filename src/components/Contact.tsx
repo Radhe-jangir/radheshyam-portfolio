@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { contactConfig, socialMediaLinks } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { Tilt3DCard } from './Tilt3DCard';
+import { MoreLinksModal } from './MoreLinksModal';
 
 export const Contact: React.FC = () => {
+  const { contactConfig, socialMediaLinks, extraContactLinks = [] } = useSiteContent();
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [statusMessage, setStatusMessage] = useState('');
   const [copied, setCopied] = useState(false);
+  const [showLinksModal, setShowLinksModal] = useState(false);
 
   const handleCopyEmail = async () => {
     try {
@@ -95,7 +98,7 @@ export const Contact: React.FC = () => {
                   href={socialMediaLinks.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ flex: 1, minWidth: '130px' }}
+                  style={{ flex: 1, minWidth: '120px' }}
                 >
                   GitHub ↗
                 </a>
@@ -104,10 +107,18 @@ export const Contact: React.FC = () => {
                   href={socialMediaLinks.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ flex: 1, minWidth: '130px' }}
+                  style={{ flex: 1, minWidth: '120px' }}
                 >
                   LinkedIn ↗
                 </a>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ flex: 1, minWidth: '130px' }}
+                  onClick={() => setShowLinksModal(true)}
+                >
+                  More Links{extraContactLinks.length > 0 ? ` (${extraContactLinks.length})` : ''} ↗
+                </button>
               </div>
             </div>
 
@@ -172,6 +183,8 @@ export const Contact: React.FC = () => {
           </form>
         </Tilt3DCard>
       </section>
+
+      {showLinksModal && <MoreLinksModal onClose={() => setShowLinksModal(false)} />}
     </div>
   );
 };

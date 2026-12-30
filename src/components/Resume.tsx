@@ -1,50 +1,37 @@
-import React, { useState } from 'react';
-import {
-  DEFAULT_RESUME_DATA,
-  DEFAULT_RESUME_STYLE,
-  resumeToPlainText,
-  resumeToWordHtml,
-} from '../resumeDefaults';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSiteContent } from '../context/SiteContentContext';
 import { ResumePaper } from './ResumePaper';
 
 export const Resume: React.FC = () => {
-  const data = DEFAULT_RESUME_DATA;
-  const style = DEFAULT_RESUME_STYLE;
-  const [notice, setNotice] = useState('');
+  const { resumeData: data, resumeStyle: style } = useSiteContent();
   const [zoom, setZoom] = useState(100);
+  const [fitScale, setFitScale] = useState(1);
+  const paperHostRef = useRef<HTMLDivElement | null>(null);
 
-  const showNotice = (msg: string) => {
-    setNotice(msg);
-    setTimeout(() => {
-      setNotice((prev) => (prev === msg ? '' : prev));
-    }, 3000);
-  };
+  // Measure actual rendered height of A4 paper and compute auto-fit scale for single-page A4 print
+  useEffect(() => {
+    const computeFit = () => {
+      const paper = document.getElementById('printable-resume');
+      if (!paper) return;
+      // Exact 297mm height in CSS pixels at 96dpi ≈ 1122.5px
+      const targetHeightPx = style.paperSize === 'letter' ? 1056 : 1122;
+      const actualHeight = paper.scrollHeight;
+      if (actualHeight > targetHeightPx + 4) {
+        setFitScale(Math.max(0.68, targetHeightPx / actualHeight));
+      } else {
+        setFitScale(1);
+      }
+    };
+    const timer = setTimeout(computeFit, 60);
+    window.addEventListener('resize', computeFit);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', computeFit);
+    };
+  }, [data, style]);
 
   const handlePrintPdf = () => {
     window.print();
-  };
-
-  const handleDownloadWord = () => {
-    const html = resumeToWordHtml(data, style);
-    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${data.fullName.replace(/\s+/g, '_')}_Resume.doc`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showNotice('Downloaded Word-compatible (.doc) resume.');
-  };
-
-  const handleCopyPlainText = async () => {
-    try {
-      await navigator.clipboard.writeText(resumeToPlainText(data, style));
-      showNotice('Copied ATS-friendly plain text.');
-    } catch {
-      showNotice('Copy failed — please allow clipboard access.');
-    }
   };
 
   return (
@@ -53,7 +40,7 @@ export const Resume: React.FC = () => {
         {/* Page Header (hidden on print) */}
         <div className="page-header no-print">
           <div>
-            <span className="eyebrow">Resume · View &amp; Download</span>
+            <span className="eyebrow">Resume · Single-Page A4 PDF</span>
             <h1
               id="resume-page-title"
               style={{ fontSize: 'clamp(2.2rem, 4.6vw, 3.6rem)', marginBottom: 0 }}
@@ -62,11 +49,11 @@ export const Resume: React.FC = () => {
             </h1>
           </div>
           <p>
-            View my latest resume below, download it as a crisp PDF or Word (.doc) file, or copy ATS-friendly plain text.
+            Preview my latest resume below and download it cleanly as a single A4 PDF page.
           </p>
         </div>
 
-        {/* Public Viewer Toolbar (hidden on print) */}
+        {/* Public Viewer Toolbar — PDF ONLY as requested! */}
         <div className="resume-toolbar no-print" role="toolbar" aria-label="Resume actions">
           <div className="resume-toolbar-left">
             {data.customPdfDataUrl ? (
@@ -75,19 +62,13 @@ export const Resume: React.FC = () => {
                 href={data.customPdfDataUrl}
                 download={data.customPdfName || 'Radheshyam_Suthar_Resume.pdf'}
               >
-                Download PDF <span aria-hidden="true">↓</span>
+                Download PDF (A4) <span aria-hidden="true">↓</span>
               </a>
             ) : (
               <button className="btn btn-primary" type="button" onClick={handlePrintPdf}>
-                Download / Print PDF <span aria-hidden="true">↓</span>
+                Download PDF (1 Page A4) <span aria-hidden="true">↓</span>
               </button>
             )}
-            <button className="btn" type="button" onClick={handleDownloadWord}>
-              Word (.doc) <span aria-hidden="true">↓</span>
-            </button>
-            <button className="btn" type="button" onClick={handleCopyPlainText}>
-              Copy Text
-            </button>
           </div>
 
           {!data.customPdfDataUrl && (
@@ -115,15 +96,9 @@ export const Resume: React.FC = () => {
           )}
         </div>
 
-        {notice && (
-          <div className="resume-toast no-print" role="status">
-            {notice}
-          </div>
-        )}
-
         {/* Public Resume Document Preview */}
         <div className="resume-workspace">
-          <div className="resume-preview-stage">
+          <div className="resume-preview-stage" ref={paperHostRef}>
             {data.customPdfDataUrl ? (
               <div className="pdf-embed-wrap">
                 <iframe
@@ -136,9 +111,10 @@ export const Resume: React.FC = () => {
               <div
                 className="resume-zoom-wrap"
                 style={{
+                  '--rp-print-scale': String(fitScale),
                   transform: `scale(${zoom / 100})`,
                   transformOrigin: 'top center',
-                }}
+                } as React.CSSProperties}
               >
                 <ResumePaper data={data} style={style} />
               </div>

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
+  DEFAULT_THEME_COLORS,
   siteContent as DEFAULT_SITE,
   type Certification,
   type Degree,
@@ -7,6 +8,7 @@ import {
   type LeadershipItem,
   type ProjectItem,
   type SiteContent,
+  type ThemeColorsConfig,
 } from '../portfolio';
 import {
   ACCENT_PRESETS,
@@ -20,6 +22,64 @@ import {
 } from '../resumeDefaults';
 import { ResumePaper } from './ResumePaper';
 import { MediaUploader } from './MediaUploader';
+import { PortalModal } from './PortalModal';
+import { SiteContentProvider } from '../context/SiteContentContext';
+import { computeSiteDiff } from '../utils/siteDiff';
+import { Header } from './Header';
+import { Footer } from './Footer';
+import { Greeting } from './Greeting';
+import { Projects } from './Projects';
+import { Experience } from './Experience';
+import { Certifications } from './Certifications';
+import { Resume } from './Resume';
+import { About } from './About';
+import { Contact } from './Contact';
+import type { PageRoute } from '../routes';
+
+const WEBSITE_PALETTES: { name: string; colors: ThemeColorsConfig }[] = [
+  {
+    name: 'Obsidian Lime',
+    colors: {
+      darkBg: '#070a11', darkSurface: '#111724', darkAccent: '#bbf36b', darkAccent2: '#5eead4',
+      lightBg: '#f3f6fc', lightSurface: '#ffffff', lightAccent: '#bbf36b', lightAccent2: '#0d9488',
+    },
+  },
+  {
+    name: 'Midnight Cyan',
+    colors: {
+      darkBg: '#060c18', darkSurface: '#0f1b30', darkAccent: '#38bdf8', darkAccent2: '#818cf8',
+      lightBg: '#f0f7ff', lightSurface: '#ffffff', lightAccent: '#0284c7', lightAccent2: '#4f46e5',
+    },
+  },
+  {
+    name: 'Emerald Slate',
+    colors: {
+      darkBg: '#07110e', darkSurface: '#0f201b', darkAccent: '#34d399', darkAccent2: '#a7f3d0',
+      lightBg: '#f0fdf7', lightSurface: '#ffffff', lightAccent: '#059669', lightAccent2: '#0d9488',
+    },
+  },
+  {
+    name: 'Royal Indigo',
+    colors: {
+      darkBg: '#090914', darkSurface: '#14142b', darkAccent: '#a5b4fc', darkAccent2: '#f0abfc',
+      lightBg: '#f5f5ff', lightSurface: '#ffffff', lightAccent: '#4f46e5', lightAccent2: '#9333ea',
+    },
+  },
+  {
+    name: 'Crimson Noir',
+    colors: {
+      darkBg: '#12080a', darkSurface: '#211015', darkAccent: '#fb7185', darkAccent2: '#fdba74',
+      lightBg: '#fff5f6', lightSurface: '#ffffff', lightAccent: '#e11d48', lightAccent2: '#ea580c',
+    },
+  },
+  {
+    name: 'Amber Carbon',
+    colors: {
+      darkBg: '#0e0c07', darkSurface: '#1d180e', darkAccent: '#fbbf24', darkAccent2: '#fef08a',
+      lightBg: '#fffdf4', lightSurface: '#ffffff', lightAccent: '#d97706', lightAccent2: '#b45309',
+    },
+  },
+];
 
 type MainTab =
   | 'identity'
@@ -51,6 +111,8 @@ function loadInitialSite(): SiteContent {
       ...structuredClone(DEFAULT_SITE),
       ...parsed,
       media: { ...(DEFAULT_SITE.media || {}), ...(parsed.media || {}) },
+      themeColors: { ...DEFAULT_THEME_COLORS, ...(DEFAULT_SITE.themeColors || {}), ...(parsed.themeColors || {}) },
+      extraContactLinks: parsed.extraContactLinks || DEFAULT_SITE.extraContactLinks || [],
       greeting: { ...DEFAULT_SITE.greeting, ...(parsed.greeting || {}) },
       socialMediaLinks: { ...DEFAULT_SITE.socialMediaLinks, ...(parsed.socialMediaLinks || {}) },
       contactConfig: { ...DEFAULT_SITE.contactConfig, ...(parsed.contactConfig || {}) },
@@ -84,8 +146,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [publishing, setPublishing] = useState(false);
   const [zoom, setZoom] = useState(85);
   const [savedTime, setSavedTime] = useState('');
+  const [showTracker, setShowTracker] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [previewPage, setPreviewPage] = useState<PageRoute>('home');
   const importRef = useRef<HTMLInputElement | null>(null);
   const pdfRef = useRef<HTMLInputElement | null>(null);
+
+  const changes = useMemo(() => computeSiteDiff(DEFAULT_SITE, cms), [cms]);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -300,6 +367,146 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }));
   };
 
+  const updateThemeColor = (key: keyof ThemeColorsConfig, value: string) => {
+    setCms((p) => ({
+      ...p,
+      themeColors: {
+        ...DEFAULT_THEME_COLORS,
+        ...(p.themeColors || {}),
+        [key]: value,
+      },
+    }));
+  };
+
+  const trackerModal = showTracker && (
+    <PortalModal
+      onClose={() => setShowTracker(false)}
+      ariaLabelledBy="tracker-title"
+      className="cert-modal-wide"
+    >
+      <div className="dialog-top">
+        <span className="eyebrow" style={{ marginBottom: 0 }}>
+          Change Tracker · {changes.length} pending
+        </span>
+        <button
+          className="icon-btn"
+          type="button"
+          onClick={() => setShowTracker(false)}
+          aria-label="Close change tracker"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="tracker-title" style={{ fontSize: '1.7rem', marginBottom: '12px' }}>
+        Unpublished Changes
+      </h2>
+      {changes.length === 0 ? (
+        <p style={{ padding: '18px 0' }}>
+          Your draft matches the currently published website — zero unpublished changes.
+        </p>
+      ) : (
+        <div className="diff-list">
+          {changes.map((c) => (
+            <div key={c.id} className={`diff-row diff-${c.kind}`}>
+              <div className="diff-row-top">
+                <span className="tag">{c.section}</span>
+                <span className={`diff-kind diff-kind-${c.kind}`}>{c.kind}</span>
+              </div>
+              <strong style={{ fontSize: '0.92rem' }}>{c.label}</strong>
+              {(c.before !== undefined || c.after !== undefined) && (
+                <div className="diff-values">
+                  {c.before !== undefined && <span className="diff-before">− {c.before}</span>}
+                  {c.after !== undefined && <span className="diff-after">+ {c.after}</span>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '20px' }}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setShowTracker(false);
+            setPreviewMode(true);
+            setPreviewPage('home');
+          }}
+        >
+          Preview Changes 👁
+        </button>
+        {remoteMode && publishConfigured && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={publishing || changes.length === 0}
+            onClick={() => {
+              setShowTracker(false);
+              handlePublishAll();
+            }}
+          >
+            {publishing ? 'Publishing...' : 'Publish Full Website ↑'}
+          </button>
+        )}
+        <button type="button" className="btn" onClick={() => setShowTracker(false)}>
+          Close
+        </button>
+      </div>
+    </PortalModal>
+  );
+
+  // FULL LIVE WEBSITE PREVIEW MODE (renders real site with unpublished draft!)
+  if (previewMode) {
+    const renderPreviewPage = () => {
+      switch (previewPage) {
+        case 'projects': return <Projects key="pv-projects" />;
+        case 'experience': return <Experience key="pv-exp" onNavigate={setPreviewPage} />;
+        case 'certifications': return <Certifications key="pv-certs" />;
+        case 'resume': return <Resume key="pv-resume" />;
+        case 'about': return <About key="pv-about" onNavigate={setPreviewPage} />;
+        case 'contact': return <Contact key="pv-contact" />;
+        case 'home':
+        default: return <Greeting key="pv-home" onNavigate={setPreviewPage} />;
+      }
+    };
+
+    return (
+      <SiteContentProvider value={cms}>
+        <div className="preview-fullscreen-overlay">
+          <div className="preview-draft-bar no-print">
+            <div className="preview-draft-inner container">
+              <span className="preview-pill">
+                PREVIEWING DRAFT · {changes.length} change{changes.length === 1 ? '' : 's'}
+              </span>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" className="mini-chip" onClick={() => setShowTracker(true)}>
+                  Track Lines ({changes.length})
+                </button>
+                <button type="button" className="mini-chip" onClick={() => setPreviewMode(false)}>
+                  ← Back to Editor
+                </button>
+                {remoteMode && publishConfigured && (
+                  <button
+                    type="button"
+                    className="mini-chip active"
+                    disabled={publishing}
+                    onClick={handlePublishAll}
+                  >
+                    {publishing ? 'Publishing...' : 'Publish Live ↑'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          <Header activePage={previewPage} onNavigate={setPreviewPage} />
+          <main id="preview-main">{renderPreviewPage()}</main>
+          <Footer onNavigate={setPreviewPage} />
+          {trackerModal}
+        </div>
+      </SiteContentProvider>
+    );
+  }
+
   return (
     <div className="page-view resume-page-root">
       <section className="page-section container" aria-labelledby="admin-title">
@@ -317,6 +524,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn" onClick={() => setShowTracker(true)}>
+              Track Lines ({changes.length})
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setPreviewPage('home');
+                setPreviewMode(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              Preview Site 👁
+            </button>
             {remoteMode && publishConfigured ? (
               <button
                 type="button"
@@ -360,7 +581,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {(
             [
               ['identity', 'Home & Contact'],
-              ['media', 'Logos & Media'],
+              ['media', 'Theme & Media'],
               ['projects', `Projects (${cms.projects.length})`],
               ['experience', `Experience & Edu (${cms.experiences.length})`],
               ['certifications', `Certifications (${cms.certifications.length})`],
@@ -547,12 +768,161 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
             </div>
+
+            {/* Extra Contact Links for "More Links" button on Home & Contact */}
+            <div className="cms-card" style={{ gridColumn: '1 / -1' }}>
+              <div className="cms-card-head">
+                <div>
+                  <h3 style={{ margin: 0 }}>Extra Contact &amp; Social Links (“More Links” Button)</h3>
+                  <small style={{ color: 'var(--muted)' }}>
+                    Shown when visitors click “More Links” on your Home and Contact pages (e.g., X/Twitter, Instagram, Kaggle, Hugging Face, WhatsApp).
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() =>
+                    setCms((p) => ({
+                      ...p,
+                      extraContactLinks: [
+                        ...(p.extraContactLinks || []),
+                        { id: `lnk-${Date.now()}`, label: 'Platform', url: 'https://', handle: '' },
+                      ],
+                    }))
+                  }
+                >
+                  + Add Link
+                </button>
+              </div>
+              <div className="cms-stack" style={{ gap: '10px' }}>
+                {(cms.extraContactLinks || []).length === 0 && (
+                  <p style={{ margin: 0, fontSize: '0.86rem' }}>No extra links yet. Click “+ Add Link” to add one.</p>
+                )}
+                {(cms.extraContactLinks || []).map((lnk, idx) => (
+                  <div key={lnk.id} className="studio-item-card">
+                    <div className="cms-fields-grid" style={{ gridTemplateColumns: '1fr 1fr 1.6fr auto', alignItems: 'end' }}>
+                      <div>
+                        <label>Label</label>
+                        <input
+                          value={lnk.label}
+                          placeholder="Kaggle / X / WhatsApp"
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              extraContactLinks: (p.extraContactLinks || []).map((x, i) =>
+                                i === idx ? { ...x, label: e.target.value } : x
+                              ),
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label>Display Handle (optional)</label>
+                        <input
+                          value={lnk.handle || ''}
+                          placeholder="@radheshyam"
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              extraContactLinks: (p.extraContactLinks || []).map((x, i) =>
+                                i === idx ? { ...x, handle: e.target.value } : x
+                              ),
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label>URL</label>
+                        <input
+                          value={lnk.url}
+                          placeholder="https://..."
+                          onChange={(e) =>
+                            setCms((p) => ({
+                              ...p,
+                              extraContactLinks: (p.extraContactLinks || []).map((x, i) =>
+                                i === idx ? { ...x, url: e.target.value } : x
+                              ),
+                            }))
+                          }
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="mini-chip danger"
+                        onClick={() =>
+                          setCms((p) => ({
+                            ...p,
+                            extraContactLinks: (p.extraContactLinks || []).filter((_, i) => i !== idx),
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
-        {/* =============== TAB: LOGOS & MEDIA =============== */}
+        {/* =============== TAB: THEME COLORS, LOGOS & MEDIA =============== */}
         {mainTab === 'media' && (
           <div className="cms-grid">
+            <div className="cms-card" style={{ gridColumn: '1 / -1' }}>
+              <h3>Website Theme Colors</h3>
+              <p style={{ fontSize: '0.82rem', marginBottom: '14px' }}>
+                Pick a preset palette or customize every Dark &amp; Light mode color. Click <strong>Preview Site 👁</strong> to inspect before publishing!
+              </p>
+              <div className="palette-grid" style={{ marginBottom: '18px' }}>
+                {WEBSITE_PALETTES.map((pal) => (
+                  <button
+                    key={pal.name}
+                    type="button"
+                    className="palette-chip"
+                    onClick={() => setCms((p) => ({ ...p, themeColors: { ...pal.colors } }))}
+                  >
+                    <span className="palette-dots">
+                      <i style={{ background: pal.colors.darkBg }} />
+                      <i style={{ background: pal.colors.darkAccent }} />
+                      <i style={{ background: pal.colors.darkAccent2 }} />
+                    </span>
+                    <span>{pal.name}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="cms-fields-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+                {(
+                  [
+                    ['darkBg', 'Dark Background'],
+                    ['darkSurface', 'Dark Cards'],
+                    ['darkAccent', 'Dark Accent 1'],
+                    ['darkAccent2', 'Dark Accent 2'],
+                    ['lightBg', 'Light Background'],
+                    ['lightSurface', 'Light Cards'],
+                    ['lightAccent', 'Light Accent 1'],
+                    ['lightAccent2', 'Light Accent 2'],
+                  ] as [keyof ThemeColorsConfig, string][]
+                ).map(([key, label]) => (
+                  <div key={key} className="color-field-box">
+                    <label>{label}</label>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="color"
+                        value={cms.themeColors?.[key] || DEFAULT_THEME_COLORS[key]}
+                        onChange={(e) => updateThemeColor(key, e.target.value)}
+                        className="swatch-picker"
+                        style={{ width: '40px', height: '36px' }}
+                      />
+                      <input
+                        value={cms.themeColors?.[key] || DEFAULT_THEME_COLORS[key]}
+                        onChange={(e) => updateThemeColor(key, e.target.value)}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="cms-card">
               <h3>Brand Logos &amp; Icons (SVG / PNG / WEBP)</h3>
               <p style={{ fontSize: '0.82rem', marginBottom: '14px' }}>
@@ -1837,6 +2207,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </span>
         </div>
       </section>
+      {trackerModal}
     </div>
   );
 };

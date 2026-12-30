@@ -20,6 +20,7 @@ export const Backdrop3D: React.FC = () => {
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     const isDark = theme === 'dark';
 
     const nodeColor = isDark ? '154, 168, 191' : '89, 102, 123';
@@ -28,7 +29,7 @@ export const Backdrop3D: React.FC = () => {
     let width = window.innerWidth;
     let height = window.innerHeight;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -38,12 +39,12 @@ export const Backdrop3D: React.FC = () => {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const count = width < 700 ? 28 : 48;
+    const count = isTouch || width < 700 ? 18 : 44;
     const nodes: StarNode[] = Array.from({ length: count }, (_, i) => ({
       x: (Math.random() - 0.5) * 2.2,
       y: (Math.random() - 0.5) * 2.2,
       z: Math.random() * 1.6 + 0.2,
-      size: Math.random() * 1.6 + 0.8,
+      size: Math.random() * 1.5 + 0.8,
       accent: i % 5 === 0,
     }));
 
@@ -56,8 +57,9 @@ export const Backdrop3D: React.FC = () => {
     let pointerX = 0;
     let pointerY = 0;
     const onPointer = (e: PointerEvent) => {
-      pointerX = (e.clientX / width - 0.5) * 0.16;
-      pointerY = (e.clientY / height - 0.5) * 0.16;
+      if (e.pointerType !== 'mouse') return;
+      pointerX = (e.clientX / width - 0.5) * 0.14;
+      pointerY = (e.clientY / height - 0.5) * 0.14;
     };
     window.addEventListener('pointermove', onPointer, { passive: true });
 
@@ -65,25 +67,24 @@ export const Backdrop3D: React.FC = () => {
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle 3D perspective horizon grid at bottom of viewport
       const horizonY = height * 0.72;
       const gridAlpha = isDark ? 0.045 : 0.04;
       ctx.strokeStyle = `rgba(${accentColor}, ${gridAlpha})`;
       ctx.lineWidth = 1;
 
-      const vLines = 12;
+      const vLines = isTouch ? 7 : 12;
       for (let i = -vLines; i <= vLines; i++) {
         ctx.beginPath();
-        const topX = width * 0.5 + i * 32 - pointerX * 140;
-        const botX = width * 0.5 + i * 190 - pointerX * 320;
+        const topX = width * 0.5 + i * (isTouch ? 48 : 32) - pointerX * 140;
+        const botX = width * 0.5 + i * (isTouch ? 240 : 190) - pointerX * 320;
         ctx.moveTo(topX, horizonY);
         ctx.lineTo(botX, height + 20);
         ctx.stroke();
       }
 
       const hShift = ((scrollOffset * 0.12) % 1) / 8;
-      for (let j = 0; j < 8; j++) {
-        const t = Math.min(1, j / 8 + hShift);
+      for (let j = 0; j < 7; j++) {
+        const t = Math.min(1, j / 7 + hShift);
         const y = horizonY + t * t * (height - horizonY + 20);
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -91,13 +92,12 @@ export const Backdrop3D: React.FC = () => {
         ctx.stroke();
       }
 
-      // Floating depth particles
       const cx = width * 0.5;
       const cy = height * 0.5;
       const scale = Math.max(width, height) * 0.55;
 
       nodes.forEach((n) => {
-        if (!reducedMotion) {
+        if (!reducedMotion && !isTouch) {
           n.z -= 0.0006;
           if (n.z <= 0.18) {
             n.z = 1.8;
@@ -105,14 +105,11 @@ export const Backdrop3D: React.FC = () => {
             n.y = (Math.random() - 0.5) * 2.2;
           }
         }
-        const scrollShift = ((scrollOffset * 0.0002) % 0.6);
-        const z = n.z;
-        const px = cx + (n.x - pointerX) * (scale / z);
-        const py = cy + (n.y - pointerY - scrollShift * 0.2) * (scale / z);
-
+        const px = cx + (n.x - pointerX) * (scale / n.z);
+        const py = cy + (n.y - pointerY) * (scale / n.z);
         if (px < -10 || px > width + 10 || py < -10 || py > height + 10) return;
-        const alpha = Math.max(0.05, Math.min(0.45, (1.8 - z) * 0.28));
-        const r = Math.max(0.7, (n.size / z) * 0.9);
+        const alpha = Math.max(0.05, Math.min(0.42, (1.8 - n.z) * 0.25));
+        const r = Math.max(0.7, (n.size / n.z) * 0.85);
         ctx.beginPath();
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fillStyle = n.accent
@@ -121,7 +118,7 @@ export const Backdrop3D: React.FC = () => {
         ctx.fill();
       });
 
-      if (!reducedMotion) {
+      if (!reducedMotion && !isTouch) {
         rafId = requestAnimationFrame(render);
       }
     };

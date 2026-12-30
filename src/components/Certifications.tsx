@@ -1,38 +1,30 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { certifications, type Certification } from '../portfolio';
+import React, { useState, useRef } from 'react';
+import { type Certification } from '../portfolio';
+import { useSiteContent } from '../context/SiteContentContext';
 import { Tilt3DCard } from './Tilt3DCard';
+import { PortalModal } from './PortalModal';
 
 function isPdfCert(cert: Certification): boolean {
   if (cert.certificate_file_type === 'pdf') return true;
   if (!cert.certificate_file_url) return false;
-  return cert.certificate_file_url.toLowerCase().includes('.pdf') || cert.certificate_file_url.startsWith('data:application/pdf');
+  return (
+    cert.certificate_file_url.toLowerCase().includes('.pdf') ||
+    cert.certificate_file_url.startsWith('data:application/pdf')
+  );
 }
 
 export const Certifications: React.FC = () => {
+  const { certifications: list } = useSiteContent();
   const [filter, setFilter] = useState<'all' | 'ai' | 'security' | 'corporate'>('all');
   const [selectedCert, setSelectedCert] = useState<Certification | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const list = certifications.certifications;
   const filtered = list.filter((c) => filter === 'all' || c.category === filter);
 
-  useEffect(() => {
-    if (!selectedCert) return;
-    closeBtnRef.current?.focus();
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedCert(null);
-    };
-    window.addEventListener('keydown', handleKey);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = '';
-      triggerRef.current?.focus();
-    };
-  }, [selectedCert]);
+  const closeModal = () => {
+    setSelectedCert(null);
+    setTimeout(() => triggerRef.current?.focus(), 0);
+  };
 
   return (
     <div className="page-view">
@@ -116,7 +108,6 @@ export const Certifications: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Inline Thumbnail Preview for Image Certificates */}
                 {hasFile && !pdf && (
                   <div className="cert-thumb depth-1">
                     <img
@@ -143,123 +134,106 @@ export const Certifications: React.FC = () => {
         </div>
       </section>
 
-      {/* 3D Certificate Spotlight Modal */}
       {selectedCert && (
-        <div
-          className="modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cert-dialog-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedCert(null);
-          }}
+        <PortalModal
+          onClose={closeModal}
+          ariaLabelledBy="cert-dialog-title"
+          className="cert-modal-wide"
+          style={{ borderTop: `5px solid ${selectedCert.color_code}` }}
         >
-          <div
-            className="modal-card cert-modal-wide"
-            style={{
-              borderTop: `5px solid ${selectedCert.color_code}`,
-            }}
-          >
-            <div className="dialog-top">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  className={`cert-seal ${selectedCert.logo_path ? 'has-logo' : ''}`}
-                  style={{ '--cert-accent': selectedCert.color_code } as React.CSSProperties}
-                >
-                  {selectedCert.logo_path ? (
-                    <img src={selectedCert.logo_path} alt={`${selectedCert.subtitle} logo`} />
-                  ) : (
-                    selectedCert.seal
-                  )}
-                </div>
-                <span className="eyebrow" style={{ marginBottom: 0 }}>
-                  {selectedCert.subtitle}
-                </span>
-              </div>
-              <button
-                ref={closeBtnRef}
-                className="icon-btn"
-                type="button"
-                onClick={() => setSelectedCert(null)}
-                aria-label="Close certificate details"
+          <div className="dialog-top">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div
+                className={`cert-seal ${selectedCert.logo_path ? 'has-logo' : ''}`}
+                style={{ '--cert-accent': selectedCert.color_code } as React.CSSProperties}
               >
-                ×
-              </button>
-            </div>
-
-            <h2 id="cert-dialog-title" style={{ marginBottom: '12px' }}>
-              {selectedCert.title}
-            </h2>
-
-            <div className="tags" style={{ marginBottom: '18px' }}>
-              <span className="tag" style={{ color: 'var(--accent)' }}>
-                {selectedCert.alt_name}
-              </span>
-              <span className="tag">{selectedCert.date}</span>
-              <span className="tag">
-                {selectedCert.category === 'ai'
-                  ? 'AI & Cloud'
-                  : selectedCert.category === 'security'
-                  ? 'LLM & Security'
-                  : 'Corporate Program'}
-              </span>
-            </div>
-
-            {/* Live Image or PDF Certificate Preview */}
-            {selectedCert.certificate_file_url && (
-              <div className="cert-preview-viewer">
-                {isPdfCert(selectedCert) ? (
-                  <iframe
-                    src={selectedCert.certificate_file_url}
-                    title={`${selectedCert.title} PDF`}
-                    className="cert-preview-pdf"
-                  />
+                {selectedCert.logo_path ? (
+                  <img src={selectedCert.logo_path} alt={`${selectedCert.subtitle} logo`} />
                 ) : (
-                  <img
-                    src={selectedCert.certificate_file_url}
-                    alt={selectedCert.title}
-                    className="cert-preview-img"
-                  />
+                  selectedCert.seal
                 )}
               </div>
-            )}
-
-            <p style={{ fontSize: '0.96rem', marginBottom: '24px' }}>
-              {selectedCert.description}
-            </p>
-
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              {selectedCert.certificate_file_url && (
-                <a
-                  className="btn btn-primary"
-                  href={selectedCert.certificate_file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download={selectedCert.certificate_file_name || undefined}
-                >
-                  {isPdfCert(selectedCert) ? 'Open / Download PDF ↗' : 'Open Full Image ↗'}
-                </a>
-              )}
-              {selectedCert.certificate_link && (
-                <a
-                  className={`btn ${selectedCert.certificate_file_url ? '' : 'btn-primary'}`}
-                  href={selectedCert.certificate_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Verify Credential <span aria-hidden="true">↗</span>
-                </a>
-              )}
-              <button
-                className="btn"
-                type="button"
-                onClick={() => setSelectedCert(null)}
-              >
-                Close
-              </button>
+              <span className="eyebrow" style={{ marginBottom: 0 }}>
+                {selectedCert.subtitle}
+              </span>
             </div>
+            <button
+              className="icon-btn"
+              type="button"
+              onClick={closeModal}
+              aria-label="Close certificate details"
+            >
+              ×
+            </button>
           </div>
-        </div>
+
+          <h2 id="cert-dialog-title" style={{ marginBottom: '12px' }}>
+            {selectedCert.title}
+          </h2>
+
+          <div className="tags" style={{ marginBottom: '18px' }}>
+            <span className="tag" style={{ color: 'var(--accent)' }}>
+              {selectedCert.alt_name}
+            </span>
+            <span className="tag">{selectedCert.date}</span>
+            <span className="tag">
+              {selectedCert.category === 'ai'
+                ? 'AI & Cloud'
+                : selectedCert.category === 'security'
+                ? 'LLM & Security'
+                : 'Corporate Program'}
+            </span>
+          </div>
+
+          {selectedCert.certificate_file_url && (
+            <div className="cert-preview-viewer">
+              {isPdfCert(selectedCert) ? (
+                <iframe
+                  src={selectedCert.certificate_file_url}
+                  title={`${selectedCert.title} PDF`}
+                  className="cert-preview-pdf"
+                />
+              ) : (
+                <img
+                  src={selectedCert.certificate_file_url}
+                  alt={selectedCert.title}
+                  className="cert-preview-img"
+                />
+              )}
+            </div>
+          )}
+
+          <p style={{ fontSize: '0.96rem', marginBottom: '22px' }}>
+            {selectedCert.description}
+          </p>
+
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            {selectedCert.certificate_file_url && (
+              <a
+                className="btn btn-primary"
+                href={selectedCert.certificate_file_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={selectedCert.certificate_file_name || undefined}
+              >
+                {isPdfCert(selectedCert) ? 'Open / Download PDF ↗' : 'Open Full Image ↗'}
+              </a>
+            )}
+            {selectedCert.certificate_link && (
+              <a
+                className={`btn ${selectedCert.certificate_file_url ? '' : 'btn-primary'}`}
+                href={selectedCert.certificate_link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Verify Credential <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            <button className="btn" type="button" onClick={closeModal}>
+              Close
+            </button>
+          </div>
+        </PortalModal>
       )}
     </div>
   );
