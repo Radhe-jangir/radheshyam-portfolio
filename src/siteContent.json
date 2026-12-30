@@ -147,7 +147,10 @@
       "alt_name": "CLLMSP",
       "seal": "LLM",
       "color_code": "#bbf36b",
-      "date": "Certified"
+      "date": "Certified",
+      "certificate_file_url": "/uploads/certificates/screenshot-2026-12-30-205908-myaajf2k.png",
+      "certificate_file_type": "image",
+      "certificate_file_name": "screenshot-2026-12-30-205908-myaajf2k.png"
     },
     {
       "id": "google-ai-prompting",
@@ -159,7 +162,10 @@
       "alt_name": "Google",
       "seal": "G",
       "color_code": "#4285f4",
-      "date": "Certified"
+      "date": "Certified",
+      "certificate_file_url": "/uploads/certificates/coursera-8k0ziwy2uv3n-myaakmkg.pdf",
+      "certificate_file_type": "pdf",
+      "certificate_file_name": "coursera-8k0ziwy2uv3n-myaakmkg.pdf"
     },
     {
       "id": "microsoft-ai-azure",
@@ -171,7 +177,10 @@
       "alt_name": "Microsoft",
       "seal": "MS",
       "color_code": "#38bdf8",
-      "date": "Certified"
+      "date": "Certified",
+      "certificate_file_url": "/uploads/certificates/certificate_ai-skills-passport-myaakz12.pdf",
+      "certificate_file_type": "pdf",
+      "certificate_file_name": "certificate_ai-skills-passport-myaakz12.pdf"
     },
     {
       "id": "vertex-ai-2026",
@@ -207,7 +216,10 @@
       "alt_name": "Deloitte",
       "seal": "DL",
       "color_code": "#a3e635",
-      "date": "Simulation"
+      "date": "Simulation",
+      "certificate_file_url": "/uploads/certificates/cyber-job-simulation-myaalrw8.pdf",
+      "certificate_file_type": "pdf",
+      "certificate_file_name": "cyber-job-simulation-myaalrw8.pdf"
     }
   ],
   "leadership": [
