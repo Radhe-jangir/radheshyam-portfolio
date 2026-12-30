@@ -1,12 +1,12 @@
 {
   "themeColors": {
-    "darkBg": "#070a11",
-    "darkSurface": "#111724",
-    "darkAccent": "#bbf36b",
-    "darkAccent2": "#5eead4",
-    "lightBg": "#f3f6fc",
+    "darkBg": "#07110e",
+    "darkSurface": "#0f201b",
+    "darkAccent": "#34d399",
+    "darkAccent2": "#a7f3d0",
+    "lightBg": "#f0fdf7",
     "lightSurface": "#ffffff",
-    "lightAccent": "#bbf36b",
+    "lightAccent": "#059669",
     "lightAccent2": "#0d9488"
   },
   "extraContactLinks": [
