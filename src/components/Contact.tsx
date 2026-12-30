@@ -5,8 +5,10 @@ import { MoreLinksModal } from './MoreLinksModal';
 
 export const Contact: React.FC = () => {
   const { contactConfig, socialMediaLinks, extraContactLinks = [] } = useSiteContent();
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
+  const [sending, setSending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [statusKind, setStatusKind] = useState<'success' | 'error' | ''>('');
   const [copied, setCopied] = useState(false);
   const [showLinksModal, setShowLinksModal] = useState(false);
 
@@ -16,26 +18,72 @@ export const Contact: React.FC = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
+      setStatusKind('error');
       setStatusMessage(`Email: ${contactConfig.email}`);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+
     const name = formData.name.trim();
     const email = formData.email.trim();
     const message = formData.message.trim();
 
-    if (!name || !message) {
-      setStatusMessage('Please enter your name and message.');
+    if (name.length < 2) {
+      setStatusKind('error');
+      setStatusMessage('Please enter your name.');
+      return;
+    }
+    if (!email || !message || message.length < 5) {
+      setStatusKind('error');
+      setStatusMessage('Please enter a valid email and message (min 5 characters).');
       return;
     }
 
-    const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
-    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
+    setSending(true);
+    setStatusMessage('');
+    setStatusKind('');
 
-    setStatusMessage('Opening your email app with draft prepared...');
-    window.location.href = `mailto:${contactConfig.email}?subject=${subject}&body=${body}`;
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          website: formData.website, // honeypot
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok) {
+        setStatusKind('error');
+        setStatusMessage(
+          json.error || `Could not send message right now. Please email ${contactConfig.email} directly.`
+        );
+        return;
+      }
+
+      setStatusKind('success');
+      setStatusMessage(
+        json.message || 'Message sent! Thank you — I will reply to your email shortly.'
+      );
+      setFormData({ name: '', email: '', message: '', website: '' });
+    } catch {
+      setStatusKind('error');
+      setStatusMessage(
+        `Network error — please try again or email ${contactConfig.email} directly.`
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -123,11 +171,23 @@ export const Contact: React.FC = () => {
             </div>
 
             <p className="form-note">
-              This form opens your email app directly. No personal data is stored on a server.
+              Messages are sent directly to my inbox in one click — no email app popup required.
             </p>
           </div>
 
           <form id="contact-form" className="depth-1" onSubmit={handleSubmit}>
+            {/* Invisible honeypot field for spam bots */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', opacity: 0 }}
+              value={formData.website}
+              onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+            />
+
             <div className="field">
               <label htmlFor="name">Your name</label>
               <input
@@ -137,7 +197,9 @@ export const Contact: React.FC = () => {
                 autoComplete="name"
                 placeholder="Your name"
                 required
+                minLength={2}
                 maxLength={100}
+                disabled={sending}
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
@@ -153,6 +215,7 @@ export const Contact: React.FC = () => {
                 placeholder="you@domain.com"
                 required
                 maxLength={254}
+                disabled={sending}
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
@@ -165,18 +228,25 @@ export const Contact: React.FC = () => {
                 name="message"
                 placeholder="Tell me about the role, collaboration, or project idea..."
                 required
-                maxLength={1500}
+                minLength={5}
+                maxLength={2000}
+                disabled={sending}
                 value={formData.message}
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               ></textarea>
             </div>
 
-            <button className="btn btn-primary" type="submit">
-              Open email draft <span aria-hidden="true">↗</span>
+            <button className="btn btn-primary" type="submit" disabled={sending}>
+              {sending ? 'Sending...' : 'Send Message →'}
             </button>
 
             {statusMessage && (
-              <p id="form-status" className="form-status" role="status" style={{ color: 'var(--accent)' }}>
+              <p
+                id="form-status"
+                className={statusKind === 'error' ? 'gate-error' : 'gate-info'}
+                role="status"
+                style={{ marginTop: '14px' }}
+              >
                 {statusMessage}
               </p>
             )}
