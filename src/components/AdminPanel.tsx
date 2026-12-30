@@ -23,6 +23,7 @@ import {
 import { ResumePaper } from './ResumePaper';
 import { MediaUploader } from './MediaUploader';
 import { PortalModal } from './PortalModal';
+import { downloadResumePdf } from '../utils/downloadResumePdf';
 import { SiteContentProvider } from '../context/SiteContentContext';
 import { computeSiteDiff } from '../utils/siteDiff';
 import { Header } from './Header';
@@ -144,6 +145,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
   const [notice, setNotice] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
   const [zoom, setZoom] = useState(85);
   const [savedTime, setSavedTime] = useState('');
   const [showTracker, setShowTracker] = useState(false);
@@ -1737,8 +1739,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <>
             <div className="resume-toolbar no-print">
               <div className="resume-toolbar-left">
-                <button className="btn btn-primary" type="button" onClick={() => window.print()}>
-                  Print / Save PDF ↓
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  disabled={pdfDownloading}
+                  onClick={async () => {
+                    setPdfDownloading(true);
+                    try {
+                      const saved = await downloadResumePdf(cms.resumeData.fullName, 'printable-resume');
+                      showNotice(`Downloaded ${saved} (1 A4 page)!`);
+                    } catch {
+                      showNotice('PDF generation failed. Try again.');
+                    } finally {
+                      setPdfDownloading(false);
+                    }
+                  }}
+                >
+                  {pdfDownloading ? 'Generating PDF...' : 'Download 1-Page PDF ↓'}
                 </button>
                 <button className="btn" type="button" onClick={handleDownloadWord}>
                   Word (.doc) ↓
