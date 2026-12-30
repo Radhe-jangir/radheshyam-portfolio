@@ -74,18 +74,30 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(400).json({ error: 'Message must be between 5 and 2000 characters.' });
     }
 
-    const gmailUser = (process.env.GMAIL_USER || '').trim();
-    const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
-    const targetEmail = (process.env.ADMIN_EMAIL || gmailUser).trim();
+    const gmailUser = (process.env.GMAIL_USER || '').trim().replace(/^["']|["']$/g, '');
+    const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || '')
+      .replace(/^["']|["']$/g, '')
+      .replace(/\s+/g, '');
+    const targetEmail = (process.env.ADMIN_EMAIL || gmailUser)
+      .trim()
+      .replace(/^["']|["']$/g, '');
 
     if (!gmailUser || !gmailAppPassword || !targetEmail) {
+      const missing: string[] = [];
+      if (!gmailUser) missing.push('GMAIL_USER');
+      if (!gmailAppPassword) missing.push('GMAIL_APP_PASSWORD');
       return res.status(503).json({
-        error: 'Contact email service is not configured yet. Please email directly.',
+        error: `Email service not configured (missing: ${missing.join(', ')}).`,
       });
     }
 
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: gmailUser,
         pass: gmailAppPassword,
@@ -101,11 +113,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       timeStyle: 'short',
     });
 
-    await transporter.sendMail({
-      from: `"Portfolio Contact" <${gmailUser}>`,
+    const info = await transporter.sendMail({
+      from: `"${name.replace(/"/g, '')} via Portfolio" <${gmailUser}>`,
       to: targetEmail,
       replyTo: `"${name.replace(/"/g, '')}" <${email}>`,
       subject: `Portfolio Inquiry from ${name}`,
+      headers: {
+        'X-Entity-Ref-ID': `portfolio-${Date.now()}`,
+      },
       text: `New message from your portfolio website!\n\nName: ${name}\nEmail: ${email}\nTime: ${submittedAt} IST\n\nMessage:\n${message}`,
       html: `
         <div style="font-family:Inter,Arial,sans-serif;background:#070a11;color:#f1f5ff;padding:28px;border-radius:16px;max-width:560px;margin:0 auto;border:1px solid #293245;">
@@ -137,14 +152,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       `,
     });
 
+    console.log('Contact email accepted by Gmail SMTP:', info.messageId);
     return res.status(200).json({
       ok: true,
       message: 'Message sent! Thank you — I will reply to your email shortly.',
     });
-  } catch (err) {
-    console.error('Contact form error:', err);
+  } catch (err: unknown) {
+    const e = err as { code?: string; responseCode?: number; message?: string };
+    console.error('Contact form SMTP error:', e?.code, e?.responseCode, e?.message);
+
+    if (e?.code === 'EAUTH' || e?.responseCode === 535) {
+      return res.status(502).json({
+        error: 'Gmail login failed (EAUTH). Check GMAIL_USER and regenerate your 16-char Google App Password in Vercel.',
+      });
+    }
+    if (e?.code === 'ETIMEDOUT' || e?.code === 'ECONNECTION') {
+      return res.status(504).json({
+        error: 'Gmail SMTP connection timed out. Please try again in a moment.',
+      });
+    }
     return res.status(502).json({
-      error: 'Could not send message right now. Please try again or email directly.',
+      error: `Email delivery failed (${e?.code || e?.responseCode || 'SMTP error'}). Please try again or email directly.`,
     });
   }
 }
