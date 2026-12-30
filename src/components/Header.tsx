@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { greeting } from '../portfolio';
+import { greeting, mediaConfig } from '../portfolio';
 import { ROUTE_PATHS, type PageRoute } from '../routes';
 
 interface HeaderProps {
@@ -53,7 +53,15 @@ export const Header: React.FC<HeaderProps> = ({ activePage, onNavigate }) => {
             aria-label="Radheshyam Suthar home"
             onClick={(e) => handleLinkClick(e, 'home')}
           >
-            <span className="logo-cube" aria-hidden="true">3D</span>
+            {mediaConfig.navbarLogoUrl ? (
+              <img
+                src={mediaConfig.navbarLogoUrl}
+                alt=""
+                className="navbar-custom-logo"
+              />
+            ) : (
+              <span className="logo-cube" aria-hidden="true">3D</span>
+            )}
             {greeting.logo_name.replace(/\.$/, '')}
             <span className="dot-accent">.</span>
           </a>

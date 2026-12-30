@@ -19,9 +19,11 @@ import {
   type ResumeTemplate,
 } from '../resumeDefaults';
 import { ResumePaper } from './ResumePaper';
+import { MediaUploader } from './MediaUploader';
 
 type MainTab =
   | 'identity'
+  | 'media'
   | 'projects'
   | 'experience'
   | 'certifications'
@@ -48,6 +50,7 @@ function loadInitialSite(): SiteContent {
     return {
       ...structuredClone(DEFAULT_SITE),
       ...parsed,
+      media: { ...(DEFAULT_SITE.media || {}), ...(parsed.media || {}) },
       greeting: { ...DEFAULT_SITE.greeting, ...(parsed.greeting || {}) },
       socialMediaLinks: { ...DEFAULT_SITE.socialMediaLinks, ...(parsed.socialMediaLinks || {}) },
       contactConfig: { ...DEFAULT_SITE.contactConfig, ...(parsed.contactConfig || {}) },
@@ -357,6 +360,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {(
             [
               ['identity', 'Home & Contact'],
+              ['media', 'Logos & Media'],
               ['projects', `Projects (${cms.projects.length})`],
               ['experience', `Experience & Edu (${cms.experiences.length})`],
               ['certifications', `Certifications (${cms.certifications.length})`],
@@ -546,6 +550,93 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         )}
 
+        {/* =============== TAB: LOGOS & MEDIA =============== */}
+        {mainTab === 'media' && (
+          <div className="cms-grid">
+            <div className="cms-card">
+              <h3>Brand Logos &amp; Icons (SVG / PNG / WEBP)</h3>
+              <p style={{ fontSize: '0.82rem', marginBottom: '14px' }}>
+                Upload your custom SVG or PNG logos to replace the navbar badge and browser favicon across the whole site.
+              </p>
+              <div className="cms-fields">
+                <MediaUploader
+                  label="Navbar Brand Logo (replaces 3D badge)"
+                  hint="SVG / PNG"
+                  folder="logos"
+                  accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif"
+                  value={cms.media?.navbarLogoUrl || ''}
+                  remoteMode={remoteMode}
+                  publishConfigured={publishConfigured}
+                  onNotice={showNotice}
+                  onChange={(url) =>
+                    setCms((p) => ({
+                      ...p,
+                      media: { ...(p.media || {}), navbarLogoUrl: url },
+                    }))
+                  }
+                />
+                <MediaUploader
+                  label="Browser Favicon"
+                  hint="SVG / PNG / ICO"
+                  folder="logos"
+                  accept="image/svg+xml,image/png,image/x-icon,image/vnd.microsoft.icon,image/webp"
+                  value={cms.media?.faviconUrl || ''}
+                  remoteMode={remoteMode}
+                  publishConfigured={publishConfigured}
+                  onNotice={showNotice}
+                  onChange={(url) =>
+                    setCms((p) => ({
+                      ...p,
+                      media: { ...(p.media || {}), faviconUrl: url },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="cms-card">
+              <h3>Hero Card Photo &amp; Artwork</h3>
+              <p style={{ fontSize: '0.82rem', marginBottom: '14px' }}>
+                Replace the lime monogram with your own photo, custom SVG illustration, or background artwork.
+              </p>
+              <div className="cms-fields">
+                <MediaUploader
+                  label="Hero Avatar / Photo / SVG"
+                  hint="PNG / JPG / SVG"
+                  folder="images"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                  value={cms.media?.heroAvatarUrl || ''}
+                  remoteMode={remoteMode}
+                  publishConfigured={publishConfigured}
+                  onNotice={showNotice}
+                  onChange={(url) =>
+                    setCms((p) => ({
+                      ...p,
+                      media: { ...(p.media || {}), heroAvatarUrl: url },
+                    }))
+                  }
+                />
+                <MediaUploader
+                  label="Hero Card Background Image (optional)"
+                  hint="PNG / JPG / WEBP"
+                  folder="images"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  value={cms.media?.heroBgImageUrl || ''}
+                  remoteMode={remoteMode}
+                  publishConfigured={publishConfigured}
+                  onNotice={showNotice}
+                  onChange={(url) =>
+                    setCms((p) => ({
+                      ...p,
+                      media: { ...(p.media || {}), heroBgImageUrl: url },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* =============== TAB 2: PROJECTS =============== */}
         {mainTab === 'projects' && (
           <div className="cms-stack">
@@ -702,6 +793,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     />
                   </div>
                 </div>
+                <div style={{ marginTop: '12px' }}>
+                  <MediaUploader
+                    label="Project Cover Screenshot / SVG (replaces mockup)"
+                    hint="PNG / JPG / WEBP / SVG"
+                    folder="images"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                    value={proj.coverImageUrl || ''}
+                    remoteMode={remoteMode}
+                    publishConfigured={publishConfigured}
+                    onNotice={showNotice}
+                    onChange={(url) => updateProject(idx, { coverImageUrl: url })}
+                  />
+                </div>
                 <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Description</label>
                 <textarea
                   rows={2}
@@ -824,6 +928,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     />
                   </div>
                 </div>
+                <div style={{ marginTop: '12px' }}>
+                  <MediaUploader
+                    label="Company Logo (SVG / PNG)"
+                    hint="Optional"
+                    folder="logos"
+                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                    value={exp.logo_path || ''}
+                    remoteMode={remoteMode}
+                    publishConfigured={publishConfigured}
+                    onNotice={showNotice}
+                    onChange={(url) => updateExperience(idx, { logo_path: url })}
+                  />
+                </div>
                 <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Summary</label>
                 <textarea
                   rows={2}
@@ -906,6 +1023,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <label>Grade / Semester</label>
                     <input value={deg.grade || ''} onChange={(e) => updateDegree(idx, { grade: e.target.value })} />
                   </div>
+                </div>
+                <div style={{ marginTop: '12px' }}>
+                  <MediaUploader
+                    label="Institution Logo (SVG / PNG)"
+                    hint="Optional"
+                    folder="logos"
+                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                    value={deg.logo_path || ''}
+                    remoteMode={remoteMode}
+                    publishConfigured={publishConfigured}
+                    onNotice={showNotice}
+                    onChange={(url) => updateDegree(idx, { logo_path: url })}
+                  />
                 </div>
                 <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>
                   Bullets (one per line)
@@ -1054,6 +1184,36 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       style={{ width: '60px', height: '38px' }}
                     />
                   </div>
+                </div>
+                <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <MediaUploader
+                    label="Issuer Logo (SVG / PNG — replaces badge text)"
+                    hint="Optional"
+                    folder="logos"
+                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                    value={cert.logo_path || ''}
+                    remoteMode={remoteMode}
+                    publishConfigured={publishConfigured}
+                    onNotice={showNotice}
+                    onChange={(url) => updateCert(idx, { logo_path: url })}
+                  />
+                  <MediaUploader
+                    label="Certificate File (Image or PDF previewed on website)"
+                    hint="PNG / JPG / WEBP / SVG / PDF · max 3 MB"
+                    folder="certificates"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                    value={cert.certificate_file_url || ''}
+                    remoteMode={remoteMode}
+                    publishConfigured={publishConfigured}
+                    onNotice={showNotice}
+                    onChange={(url, meta) =>
+                      updateCert(idx, {
+                        certificate_file_url: url,
+                        certificate_file_type: url ? meta?.fileType || 'image' : undefined,
+                        certificate_file_name: url ? meta?.fileName || '' : undefined,
+                      })
+                    }
+                  />
                 </div>
                 <label style={{ marginTop: '10px', display: 'block', fontSize: '0.78rem' }}>Description</label>
                 <textarea

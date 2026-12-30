@@ -1710,6 +1710,191 @@ footer {
 }
 
 /* ============================================================
+   DYNAMIC LOGOS, IMAGES & CERTIFICATE PREVIEWS
+   ============================================================ */
+.navbar-custom-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px;
+}
+
+.hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  min-height: 256px;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 16px;
+  display: block;
+}
+
+.project-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-preview-box {
+  margin-bottom: 18px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.modal-preview-box img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  display: block;
+}
+
+.entity-logo-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+.entity-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cert-seal.has-logo {
+  background: #ffffff;
+  padding: 5px;
+  border: 1px solid var(--border);
+}
+.cert-seal.has-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cert-thumb {
+  margin-bottom: 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  aspect-ratio: 16 / 10;
+}
+.cert-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cert-modal-wide {
+  width: min(780px, 100%);
+}
+.cert-preview-viewer {
+  margin-bottom: 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b0e14;
+}
+.cert-preview-img {
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  display: block;
+  margin-inline: auto;
+  background: #ffffff;
+}
+.cert-preview-pdf {
+  width: 100%;
+  height: min(65vh, 560px);
+  border: 0;
+  display: block;
+  background: #ffffff;
+}
+
+/* Media Uploader in Admin Panel */
+.media-uploader {
+  padding: 11px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.media-uploader-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.media-uploader-top label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.media-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  color: var(--accent-2);
+}
+[data-theme="light"] .media-hint { color: #0f766e; }
+
+.media-uploader-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.media-uploader-row input[type="text"] {
+  flex: 1;
+  min-width: 160px;
+}
+.media-thumb-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.media-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.media-pdf-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.media-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ============================================================
    FULL WEBSITE CMS ADMIN PANEL
    ============================================================ */
 .cms-tabs {

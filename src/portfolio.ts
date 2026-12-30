@@ -26,6 +26,13 @@ export interface Degree {
   grade?: string;
 }
 
+export interface MediaConfig {
+  navbarLogoUrl?: string;
+  faviconUrl?: string;
+  heroAvatarUrl?: string;
+  heroBgImageUrl?: string;
+}
+
 export interface Certification {
   id: string;
   title: string;
@@ -34,6 +41,9 @@ export interface Certification {
   description: string;
   logo_path?: string;
   certificate_link?: string;
+  certificate_file_url?: string;
+  certificate_file_type?: 'image' | 'pdf';
+  certificate_file_name?: string;
   alt_name: string;
   seal: string;
   color_code: string;
@@ -75,6 +85,7 @@ export interface ProjectItem {
   }[];
   githubUrl?: string;
   liveDemoUrl?: string;
+  coverImageUrl?: string;
   badge?: string;
 }
 
@@ -122,6 +133,7 @@ export interface ContactConfig {
 }
 
 export interface SiteContent {
+  media?: MediaConfig;
   greeting: GreetingConfig;
   socialMediaLinks: SocialLinksConfig;
   competenciesStrip: string[];
@@ -145,6 +157,7 @@ export const settings = {
 };
 
 export const greeting: GreetingConfig = siteContent.greeting;
+export const mediaConfig: MediaConfig = siteContent.media || {};
 export const socialMediaLinks: SocialLinksConfig = siteContent.socialMediaLinks;
 export const competenciesStrip: string[] = siteContent.competenciesStrip;
 export const groupedSkills: SkillCategory[] = siteContent.groupedSkills;

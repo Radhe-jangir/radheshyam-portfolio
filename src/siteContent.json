@@ -1,4 +1,10 @@
 {
+  "media": {
+    "navbarLogoUrl": "",
+    "faviconUrl": "",
+    "heroAvatarUrl": "",
+    "heroBgImageUrl": ""
+  },
   "greeting": {
     "title": "Radheshyam Suthar",
     "logo_name": "rdj.",

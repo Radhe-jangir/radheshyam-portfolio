@@ -2,6 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { certifications, type Certification } from '../portfolio';
 import { Tilt3DCard } from './Tilt3DCard';
 
+function isPdfCert(cert: Certification): boolean {
+  if (cert.certificate_file_type === 'pdf') return true;
+  if (!cert.certificate_file_url) return false;
+  return cert.certificate_file_url.toLowerCase().includes('.pdf') || cert.certificate_file_url.startsWith('data:application/pdf');
+}
+
 export const Certifications: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'ai' | 'security' | 'corporate'>('all');
   const [selectedCert, setSelectedCert] = useState<Certification | null>(null);
@@ -39,7 +45,7 @@ export const Certifications: React.FC = () => {
             </h1>
           </div>
           <p>
-            Selected certifications and industry simulations across LLM Security, Generative AI, Cloud, and Technology programs.
+            Selected certifications and industry simulations across LLM Security, Generative AI, Cloud, and Technology programs. Click any card to preview the credential.
           </p>
         </div>
 
@@ -65,47 +71,75 @@ export const Certifications: React.FC = () => {
 
         {/* 3D Foil Certificate Cards */}
         <div className="certs-grid">
-          {filtered.map((cert, idx) => (
-            <Tilt3DCard
-              key={cert.id}
-              as="article"
-              className="cert-plaque"
-              maxTilt={11}
-              style={{ '--cert-accent': cert.color_code } as React.CSSProperties}
-              role="button"
-              tabIndex={0}
-              aria-haspopup="dialog"
-              onClick={(e) => {
-                triggerRef.current = e.currentTarget;
-                setSelectedCert(cert);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
+          {filtered.map((cert, idx) => {
+            const hasFile = Boolean(cert.certificate_file_url);
+            const pdf = isPdfCert(cert);
+            return (
+              <Tilt3DCard
+                key={cert.id}
+                as="article"
+                className="cert-plaque"
+                maxTilt={11}
+                style={{ '--cert-accent': cert.color_code } as React.CSSProperties}
+                role="button"
+                tabIndex={0}
+                aria-haspopup="dialog"
+                onClick={(e) => {
                   triggerRef.current = e.currentTarget;
                   setSelectedCert(cert);
-                }
-              }}
-            >
-              <div className="cert-top depth-2">
-                <div className="cert-seal" aria-hidden="true">
-                  {cert.seal}
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerRef.current = e.currentTarget;
+                    setSelectedCert(cert);
+                  }
+                }}
+              >
+                <div className="cert-top depth-2">
+                  <div className={`cert-seal ${cert.logo_path ? 'has-logo' : ''}`}>
+                    {cert.logo_path ? (
+                      <img src={cert.logo_path} alt={`${cert.subtitle} logo`} />
+                    ) : (
+                      cert.seal
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {hasFile && (
+                      <span className="tag" style={{ color: 'var(--accent-2)' }}>
+                        {pdf ? 'PDF' : 'IMG'}
+                      </span>
+                    )}
+                    <span className="tag" style={{ color: 'var(--accent)' }}>
+                      {cert.date}
+                    </span>
+                  </div>
                 </div>
-                <span className="tag" style={{ color: 'var(--accent)' }}>
-                  {cert.date}
-                </span>
-              </div>
 
-              <h3 className="depth-1">{cert.title}</h3>
-              <div className="cert-issuer depth-1">{cert.subtitle}</div>
-              <p className="cert-desc depth-1">{cert.description}</p>
+                {/* Inline Thumbnail Preview for Image Certificates */}
+                {hasFile && !pdf && (
+                  <div className="cert-thumb depth-1">
+                    <img
+                      src={cert.certificate_file_url}
+                      alt={`${cert.title} preview`}
+                      loading="lazy"
+                    />
+                  </div>
+                )}
 
-              <div className="cert-bottom depth-1">
-                <span>CREDENTIAL 0{idx + 1}</span>
-                <span style={{ color: 'var(--text)', fontWeight: 700 }}>Inspect ↗</span>
-              </div>
-            </Tilt3DCard>
-          ))}
+                <h3 className="depth-1">{cert.title}</h3>
+                <div className="cert-issuer depth-1">{cert.subtitle}</div>
+                <p className="cert-desc depth-1">{cert.description}</p>
+
+                <div className="cert-bottom depth-1">
+                  <span>CREDENTIAL 0{idx + 1}</span>
+                  <span style={{ color: 'var(--text)', fontWeight: 700 }}>
+                    {hasFile ? (pdf ? 'Preview PDF ↗' : 'View Image ↗') : 'Inspect ↗'}
+                  </span>
+                </div>
+              </Tilt3DCard>
+            );
+          })}
         </div>
       </section>
 
@@ -121,7 +155,7 @@ export const Certifications: React.FC = () => {
           }}
         >
           <div
-            className="modal-card"
+            className="modal-card cert-modal-wide"
             style={{
               borderTop: `5px solid ${selectedCert.color_code}`,
             }}
@@ -129,11 +163,14 @@ export const Certifications: React.FC = () => {
             <div className="dialog-top">
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div
-                  className="cert-seal"
+                  className={`cert-seal ${selectedCert.logo_path ? 'has-logo' : ''}`}
                   style={{ '--cert-accent': selectedCert.color_code } as React.CSSProperties}
-                  aria-hidden="true"
                 >
-                  {selectedCert.seal}
+                  {selectedCert.logo_path ? (
+                    <img src={selectedCert.logo_path} alt={`${selectedCert.subtitle} logo`} />
+                  ) : (
+                    selectedCert.seal
+                  )}
                 </div>
                 <span className="eyebrow" style={{ marginBottom: 0 }}>
                   {selectedCert.subtitle}
@@ -168,14 +205,44 @@ export const Certifications: React.FC = () => {
               </span>
             </div>
 
-            <p style={{ fontSize: '0.98rem', marginBottom: '26px' }}>
+            {/* Live Image or PDF Certificate Preview */}
+            {selectedCert.certificate_file_url && (
+              <div className="cert-preview-viewer">
+                {isPdfCert(selectedCert) ? (
+                  <iframe
+                    src={selectedCert.certificate_file_url}
+                    title={`${selectedCert.title} PDF`}
+                    className="cert-preview-pdf"
+                  />
+                ) : (
+                  <img
+                    src={selectedCert.certificate_file_url}
+                    alt={selectedCert.title}
+                    className="cert-preview-img"
+                  />
+                )}
+              </div>
+            )}
+
+            <p style={{ fontSize: '0.96rem', marginBottom: '24px' }}>
               {selectedCert.description}
             </p>
 
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              {selectedCert.certificate_link && (
+              {selectedCert.certificate_file_url && (
                 <a
                   className="btn btn-primary"
+                  href={selectedCert.certificate_file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={selectedCert.certificate_file_name || undefined}
+                >
+                  {isPdfCert(selectedCert) ? 'Open / Download PDF ↗' : 'Open Full Image ↗'}
+                </a>
+              )}
+              {selectedCert.certificate_link && (
+                <a
+                  className={`btn ${selectedCert.certificate_file_url ? '' : 'btn-primary'}`}
                   href={selectedCert.certificate_link}
                   target="_blank"
                   rel="noopener noreferrer"

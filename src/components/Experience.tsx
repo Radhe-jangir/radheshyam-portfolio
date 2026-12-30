@@ -38,9 +38,16 @@ export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
                 aria-hidden="true"
               />
               <div className="journey-head depth-1">
-                <span className="eyebrow" style={{ marginBottom: 0 }}>
-                  {exp.duration}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {exp.logo_path && (
+                    <div className="entity-logo-box">
+                      <img src={exp.logo_path} alt={`${exp.company} logo`} />
+                    </div>
+                  )}
+                  <span className="eyebrow" style={{ marginBottom: 0 }}>
+                    {exp.duration}
+                  </span>
+                </div>
                 <span className="tag">{exp.location}</span>
               </div>
 
@@ -92,9 +99,16 @@ export const Experience: React.FC<ExperienceProps> = ({ onNavigate }) => {
                 maxTilt={7}
               >
                 <div className="journey-head depth-1">
-                  <span className="eyebrow" style={{ marginBottom: 0 }}>
-                    {deg.duration}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    {deg.logo_path && (
+                      <div className="entity-logo-box">
+                        <img src={deg.logo_path} alt={`${deg.alt_name} logo`} />
+                      </div>
+                    )}
+                    <span className="eyebrow" style={{ marginBottom: 0 }}>
+                      {deg.duration}
+                    </span>
+                  </div>
                   <span className="tag" style={{ color: 'var(--accent)' }}>
                     {deg.alt_name}
                   </span>

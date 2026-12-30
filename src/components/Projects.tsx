@@ -80,25 +80,39 @@ export const Projects: React.FC = () => {
               className="project"
               maxTilt={8}
             >
-              <div className={`project-art ${project.artClass}`} aria-hidden="true">
-                <div className="art-grid-overlay" />
-                {project.badge && <span className="art-badge">{project.badge}</span>}
+              <div className={`project-art ${project.artClass}`}>
+                {project.coverImageUrl ? (
+                  <>
+                    <img
+                      src={project.coverImageUrl}
+                      alt={project.name}
+                      className="project-cover-img"
+                      loading="lazy"
+                    />
+                    {project.badge && <span className="art-badge">{project.badge}</span>}
+                  </>
+                ) : (
+                  <>
+                    <div className="art-grid-overlay" aria-hidden="true" />
+                    {project.badge && <span className="art-badge">{project.badge}</span>}
 
-                <div className="mini-window">
-                  <div className="mini-window-bar">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </div>
-                  <div className="mini-title">{project.miniTitle}</div>
-                  <div className="mini-line"></div>
-                  <div className="mini-line short"></div>
-                  <div className="mini-blocks">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                </div>
+                    <div className="mini-window" aria-hidden="true">
+                      <div className="mini-window-bar">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </div>
+                      <div className="mini-title">{project.miniTitle}</div>
+                      <div className="mini-line"></div>
+                      <div className="mini-line short"></div>
+                      <div className="mini-blocks">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="project-body">
@@ -198,6 +212,12 @@ export const Projects: React.FC = () => {
             {activeProject.subtitle && (
               <div className="project-subtitle" style={{ marginBottom: '16px' }}>
                 {activeProject.subtitle}
+              </div>
+            )}
+
+            {activeProject.coverImageUrl && (
+              <div className="modal-preview-box">
+                <img src={activeProject.coverImageUrl} alt={activeProject.name} />
               </div>
             )}
 

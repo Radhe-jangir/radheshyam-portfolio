@@ -9,6 +9,7 @@ import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { Backdrop3D } from './components/Backdrop3D';
+import { mediaConfig } from './portfolio';
 import { parseHashRoute, ROUTE_PATHS, type PageRoute } from './routes';
 
 const LazyAdminGate = React.lazy(() =>
@@ -77,6 +78,17 @@ export default function App() {
     }
     document.title = PAGE_TITLES[activePage];
   }, [activePage, isAdminRoute]);
+
+  useEffect(() => {
+    if (!mediaConfig.faviconUrl) return;
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = mediaConfig.faviconUrl;
+  }, []);
 
   const renderPage = () => {
     if (isAdminRoute) {
